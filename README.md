@@ -20,7 +20,7 @@ kdb.evaluate(clusters, "data/D3_151509_5k.h5ad")       # k error, ARI and NMI ag
 
 * 10 methods: PRECAST, SC.MEB, BayesSpace, BNPSpace, DR.SC and iSC.MEB in R, and CellCharter,
   DeepST, SpaGCN and SpatialDE2 in Python. CellCharter, DeepST and SpatialDE2 can use a GPU.
-* 2 version-locked conda environments for the Python methods (`envs/`), the same on CPU-only and
+* 2 version-locked conda environments for the Python methods, the same on CPU-only and
   GPU machines. The R methods use your own R.
 * Results: `kdb.load_results`, `kdb.evaluate`, `kdb.k_accuracy`. Plots: `kdb.pl`.
 * `kdb.metrics`: the twelve metrics of the paper, computed by the paper's own R and Python code
@@ -35,8 +35,8 @@ and `git`:
 ```bash
 git clone https://github.com/PYangLab/domainNumber.git && cd domainNumber
 bash envs/install_envs.sh                 # the two Python environments, with kdomainbench in kdb_py
-Rscript envs/install_r_packages.R         # the R packages, into your R
 conda activate kdb_py
+kdomainbench install r                    # the R packages, into your R
 kdomainbench check                        # checks that every environment starts
 ```
 
@@ -49,7 +49,8 @@ with Python 3.10 or later, is enough. [Installation](https://pyanglab.github.io/
 src/kdomainbench/                 package (run, results, plotting, CLI)
 src/kdomainbench/methods/         one script per method (device is a flag, no CPU/GPU copies)
 src/kdomainbench/metric_scripts/  the paper's metric code (metrics.R, scs.py), unchanged
-envs/                             environment files and their install and export scripts
+src/kdomainbench/envs/            the two environment files and the R package installer
+envs/                             install_envs.sh and the scripts that export the environment files
 docs/, mkdocs.yml, snippets/      documentation site (mkdocs-material)
 scripts/                          make_results_page.py, make_logo.py, check_docs.py
 tests/                            unit tests and their small test files

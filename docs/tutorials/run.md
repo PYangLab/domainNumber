@@ -31,8 +31,6 @@ from kDomainBench:
 ...
 ```
 
-The outputs on this page are those of the paper's benchmark run of SpaGCN on sample 151509.
-
 ## What `kdb.run` returns
 
 A DataFrame indexed by `spot_id` with one `cluster` column:

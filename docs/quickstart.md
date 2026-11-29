@@ -1,10 +1,9 @@
 # Quickstart
 
 Five steps take you from finding a method to a figure of its domains. Only step 3 runs a
-method. It needs Linux and the environments from [Installation](installation.md). The outputs
-shown are those of the paper's benchmark ([Citation](citation.md#the-benchmark)) on sample
-151509 ([Example data](installation.md#example-data)). [Key terms](#key-terms) at the end of
-this page explains the words used on this site.
+method. It needs Linux and the environments from [Installation](installation.md). The example
+is sample 151509 ([Example data](installation.md#example-data)). [Key terms](#key-terms) at the
+end of this page explains the words used on this site.
 
 Run the code from the cloned repository folder, in Python or in Jupyter
 ([FAQ](faq.md#can-i-use-jupyter)), with the `kdb_py` environment active.

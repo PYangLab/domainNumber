@@ -25,8 +25,8 @@ R for the R methods. kDomainBench starts each method in the right one.
     ```bash
     git clone https://github.com/PYangLab/domainNumber.git && cd domainNumber
     bash envs/install_envs.sh                 # the two Python environments
-    Rscript envs/install_r_packages.R         # the R packages, into your R
     conda activate kdb_py
+    kdomainbench install r                    # the R packages, into your R
     kdomainbench check                        # checks that every environment starts
     ```
 
@@ -38,7 +38,7 @@ cd domainNumber
 ```
 
 The repository holds the package (`src/kdomainbench/`), one script per method
-(`src/kdomainbench/methods/`), the environment files (`envs/`) and the example file
+(`src/kdomainbench/methods/`), the environment files (`src/kdomainbench/envs/`) and the example file
 (`data/`, see [Example data](#example-data)).
 
 ## Step 2: Create the environments
@@ -58,11 +58,16 @@ bash envs/install_envs.sh
 ```
 
 This creates the conda environments `kdb_py` and `kdb_spatialde`, with the package versions
-fixed in `envs/`, and installs the `kdomainbench` package into `kdb_py`. The same environments
-run on machines with and without a GPU.
+fixed in their environment files, and installs the `kdomainbench` package into `kdb_py`. The
+same environments run on machines with and without a GPU.
 
 `KDB_ENVS_DIR=/project/envs bash envs/install_envs.sh` creates them in that folder instead of
 conda's default one. Activate `kdb_py` then by its path: `conda activate /project/envs/kdb_py`.
+
+With `kdomainbench` already in a Python of your own (`pip install .` in the cloned folder),
+`kdomainbench install py spatialde` creates the same two environments from the same files.
+On that route `kdb_py` holds the methods only, so keep working in your own Python. When
+`KDB_ENVS_DIR` named a folder for them, keep it set: it is where the environments are looked for.
 
 ### R
 
@@ -70,29 +75,31 @@ The R methods use the R you already have (R ≥ 4.4, with Bioconductor 3.19 or l
 Install the packages the methods need:
 
 ```bash title="terminal"
-Rscript envs/install_r_packages.R
+conda activate kdb_py
+kdomainbench install r
 ```
 
-The script installs only what is missing, from CRAN and Bioconductor, at their current
+The command installs only what is missing, from CRAN and Bioconductor, at their current
 versions. It installs into R's main library, or into your personal library when the main one
 is read-only, as with an R from a module.
 
 | Source | Packages |
 |---|---|
-| CRAN | PRECAST, DR.SC, iSC.MEB, Seurat, Rcpp, RcppArmadillo, flexclust, philentropy, fastcluster, dynamicTreeCut, purrr, deldir, glue, ggplot2, mclust (plus remotes and BiocManager to install the rest) |
+| CRAN | PRECAST, DR.SC, Seurat, Rcpp, RcppArmadillo, flexclust, philentropy, fastcluster, dynamicTreeCut, purrr, deldir, glue, ggplot2, mclust (plus remotes and BiocManager to install the rest) |
 | Bioconductor | BayesSpace, zellkonverter, SingleCellExperiment, SummarizedExperiment, scran, scater, scuttle, BiocSingular |
 | CRAN archive | SC.MEB 1.1 (no longer on CRAN) |
+| GitHub | iSC.MEB 1.0, from its authors' repository (no longer on CRAN) |
 
 BNPSpace is not a package. Its C++ code ships with kDomainBench and is compiled at the start
 of each run.
 
 ??? note "A separate R library"
-    To keep these packages apart from your other R work, give the script a folder and tell
-    kDomainBench about it. The R methods then see only this library and base R.
+    To keep these packages apart from your other R work, name a folder in `KDB_R_LIB`. The
+    packages are installed there, and the R methods then see only this library and base R.
 
     ```bash title="terminal"
-    Rscript envs/install_r_packages.R /project/kdb_rlib
     export KDB_R_LIB=/project/kdb_rlib
+    kdomainbench install r
     ```
 
 ### The metric packages
@@ -112,9 +119,9 @@ them depends on your R:
 
 | Your R (`Rscript -e 'BiocManager::version()'` gives the Bioconductor release) | What to do |
 |---|---|
-| R ≥ 4.5 on Bioconductor ≥ 3.22 | `Rscript envs/install_r_packages.R --metrics`. With a separate library, add its folder: `Rscript envs/install_r_packages.R --metrics $KDB_R_LIB` |
+| R ≥ 4.5 on Bioconductor ≥ 3.22 | `kdomainbench install metrics`. With `KDB_R_LIB` set, they go to that library |
 | R ≥ 4.5 on Bioconductor 3.21 | update Bioconductor first: `Rscript -e 'BiocManager::install(version = "3.22")'` |
-| R 4.4 or older | install R ≥ 4.5 next to it and run `/path/to/R-4.5/bin/Rscript envs/install_r_packages.R --metrics`, then `export KDB_METRICS_RSCRIPT=/path/to/R-4.5/bin/Rscript` |
+| R 4.4 or older | install R ≥ 4.5 next to it, `export KDB_METRICS_RSCRIPT=/path/to/R-4.5/bin/Rscript`, then `kdomainbench install metrics` |
 
 `kdomainbench check --metrics` computes the twelve metrics on a small test sample.
 
@@ -163,7 +170,7 @@ The file comes with the code as `data/D3_151509_5k.h5ad` (14 MB): `D3` is the nu
 dataset in the benchmark, and `5k` its rounded number of spots. It is the benchmark's copy of
 the sample, filtered beforehand. It holds 4,786 spots and the 10,486 genes that had at least
 100 UMIs when the file was built (`var["n_counts"]`). The script that built it is not in this
-repository.
+repository. Outside a cloned folder, `kdb.example_data()` downloads the file to `data/`.
 
 ??? note "What the file contains"
     * `X`: raw UMI counts

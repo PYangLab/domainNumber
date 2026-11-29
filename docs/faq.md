@@ -55,6 +55,16 @@ kdb.evaluate(labels, "data/D3_151509_5k.h5ad")
 `n_spots_scored` in the result must equal your number of spots. A smaller number means that
 some barcodes did not match.
 
+To list these labels in the summary table next to the ten methods, save them as a run folder
+under the results folder: `kdb_results/MyTool/D3_151509_5k_cpu/cluster_results.csv` with the
+columns `spot_id,cluster`, and beside it a `run_info.json` with four fields:
+
+```json
+{"method": "MyTool", "dataset": "D3_151509_5k", "h5ad": "data/D3_151509_5k.h5ad", "success": true}
+```
+
+A relative `h5ad` path is read from the folder you work in.
+
 ## Can I add a method?
 
 Yes, as a script and one entry in the package. [Contributing](contributing.md#add-a-method)

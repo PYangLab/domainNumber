@@ -65,7 +65,8 @@ def note(msg):
 
 def stub_run(method, h5ad, kmax=30, device="cpu", out_root="kdb_results", gpu_id=None, verbose=True):
     m = kdb.get_method(method)
-    runner._check(m, Path(h5ad).absolute(), int(kmax), device)      # the arguments the page passes
+    runner._check_settings(m, int(kmax), device)        # the arguments the page passes
+    runner.h5ad_file(h5ad)
     out = runner._run_dir(out_root, m, h5ad, device).resolve()
     key = (m.name, Path(h5ad).resolve())    # a fast method really runs on each input file, e.g. one without annotation
     if key not in _cache and m.name in FAST:

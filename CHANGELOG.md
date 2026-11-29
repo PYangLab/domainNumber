@@ -9,7 +9,7 @@ Changes that users of kdomainbench notice, newest first. The format follows
 
 - `kdb.metrics` and `kdomainbench metrics`: the twelve metrics of the paper, computed by the
   paper's own `metrics.R` and `scs.py`. `kdomainbench check --metrics` tests them, and
-  `Rscript envs/install_r_packages.R --metrics` installs their R packages.
+  `kdomainbench install metrics` installs their R packages.
 - A run folder records the package version and the settings that change a method
   (`run_info.json` fields `kdomainbench` and `env`), and the packages of the method's
   environment (`packages.txt`).
@@ -19,7 +19,12 @@ Changes that users of kdomainbench notice, newest first. The format follows
   be repeated. `summarize --reference-key` scores against another `obs` column.
 - `kdb.pl.plot_metrics`: the metrics of every run as a matrix of bars, laid out as Fig. 2f of
   the paper.
+- `kdomainbench install`: creates the conda environments and installs the R packages from files
+  that now come with the package (`src/kdomainbench/envs/`). `KDB_ENVS_DIR` and `KDB_R_LIB` say
+  where. `kdb.example_data()` downloads the example file.
 - `kdomainbench --version`.
+- `run_info.json` records `OMP_NUM_THREADS`, and Run on a cluster says how to keep CellCharter,
+  DeepST and SpaGCN to the cores of a job.
 - `kdb.evaluate`, `kdb.reference_annotation` and the plots accept an AnnData object for the
   input file and a run folder for the labels. `kdb.evaluate` also compares two runs.
 - `kdomainbench check` looks for every R package the method scripts load and reads an `.h5ad`
@@ -27,6 +32,15 @@ Changes that users of kdomainbench notice, newest first. The format follows
 - Pages: the how-to guides Your own data, Run on a cluster and Troubleshooting, the Command
   line reference, FAQ, Citation, Contributing and Changelog.
 - `CONTRIBUTING.md`, and a GitHub Actions workflow that runs the tests and builds the site.
+- `kdb.evaluate` and `kdb.load_results` warn when labels of a run belong to no spot of the input
+  file, and `kdb.load_results` warns when successful runs could not be scored. A file without
+  an annotation gives no warning.
+- A run's `cluster_results.csv` read with `pd.read_csv` is accepted as the labels of a run.
+  Barcodes that look like numbers need `dtype=str` there.
+- A run folder made by hand needs only `method`, `dataset`, `h5ad` and `"success": true` in its
+  `run_info.json` to be listed and scored.
+- `kdb.evaluate(clusters, h5ad, reference_key=...)` scores against another `obs` column.
+- The messages about a missing environment give the address of the installation page.
 
 ### Changed
 
@@ -41,7 +55,8 @@ Changes that users of kdomainbench notice, newest first. The format follows
   the reference k, as Fig. 2b of the paper. Runs of several datasets are drawn as k errors.
   Breaking: `k_reference` takes one number, not a list.
 - `gpu_id` defaults to the GPUs a scheduler names in `CUDA_VISIBLE_DEVICES`, else GPU 0.
-- `kmax` is checked before any method starts: at least 2, and at most 30 for BNPSpace.
+- `kmax` is checked before any method starts: at least 2 for every method, also for DeepST and
+  SpaGCN, which do not use it, and at most 30 for BNPSpace.
 - A run that is stopped or fails stays on record with `"success": false`, and labels or
   metrics of an earlier run in the same folder are deleted first.
 - `load_results` raises `FileNotFoundError` for a folder that does not exist and always returns
@@ -60,6 +75,30 @@ Changes that users of kdomainbench notice, newest first. The format follows
   table without the columns of `load_results`.
 - `kdb.pl.plot_spatial_grid` titles each map `<method> (k = n)`.
 - `drsc.R` no longer reads `obs["clusters"]`, so it runs on files without an annotation.
+- Breaking: `envs/install_r_packages.R`, `envs/kdb_py.yml` and `envs/kdb_spatialde.yml` moved to
+  `src/kdomainbench/envs/`. Use `kdomainbench install r` in place of
+  `Rscript envs/install_r_packages.R`.
+- `KDB_ENVS_DIR` is also read when a method starts: the environments are looked for in that
+  folder first.
+- An interpreter or an R library named by a relative path (`KDB_PY_PYTHON`, `KDB_R_LIB`,
+  `kdb.set_env`) is counted from the folder you work in, not from the run folder.
+- `load_results(h5ad=)` checks the files it is given before it reads any run: a folder or a
+  file that is not `.h5ad` raises at once. Messages about an input file give its full path.
+- The dependencies have lower bounds: numpy 1.23, pandas 1.5, matplotlib 3.6, scikit-learn 1.2,
+  anndata 0.9. The tests pass on these versions with Python 3.10.
+- The license is stated as GPL-3.0-only AND MIT in the package metadata. MIT is the license of
+  the BNPSpace code in `methods/bnpspace_R/`.
+- `envs/install_envs.sh` and `kdomainbench install` keep the packages of `~/.local` and
+  `PYTHONPATH` out of sight while the environments are created.
+- The R package installer stops at once when R is older than the packages need, installs the
+  CRAN and Bioconductor packages in one pass, and builds up to four packages at a time.
+- iSC.MEB is no longer on CRAN. The installer takes its release 1.0 from its authors' GitHub
+  repository, at a fixed commit. SC.MEB 1.1 is built as C++14, which the current RcppArmadillo
+  needs.
+- An AnnData object where only a file will do (`kdb.run`, `kdb.run_all`, `load_results(h5ad=)`)
+  raises a `TypeError` that says to save it first.
+- `kdb.run_all` prints the last lines of a failed method's log once, not twice.
+- `dir(kdb)` lists the public names only.
 - Python 3.10 or later.
 
 ### Removed

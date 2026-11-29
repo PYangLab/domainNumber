@@ -1,14 +1,19 @@
 # Install the R packages kdomainbench needs into your own R.
 # Only missing packages are installed, from CRAN and Bioconductor as usual.
-# Usage: Rscript envs/install_r_packages.R [--metrics] [library]
+# Usage: kdomainbench install r, or kdomainbench install metrics. They run
+#   Rscript install_r_packages.R [--metrics] [library]
 #   (default)  the packages of the six R methods (R >= 4.4)
 #   --metrics  the packages of the metric code instead (R >= 4.5 with Bioconductor >= 3.22,
 #              the first release with spARI)
 #   library    optional separate library. Then set KDB_R_LIB to it.
-# The versions of the benchmark are listed in kdb_r.lock.csv (for reference).
+# The versions of the benchmark are listed in envs/kdb_r.lock.csv of the repository (for reference).
 args <- commandArgs(trailingOnly = TRUE)
 metrics <- "--metrics" %in% args
 args <- setdiff(args, "--metrics")
+needed <- if (metrics) "4.5" else "4.4"
+if (getRversion() < needed)                 # before a long install that could only fail
+  stop("this R is ", getRversion(), " (", R.home("bin"), "), and the packages need R >= ", needed,
+       ". Name another Rscript in ", if (metrics) "KDB_METRICS_RSCRIPT" else "KDB_RSCRIPT")
 if (length(args) > 0) {
   # A separate library is all the R methods see with KDB_R_LIB (plus base R), so a package
   # that is only in your user or site library counts as missing here.
@@ -39,25 +44,29 @@ if (metrics) {
   archive <- character()
 } else {
   # what the method scripts load, and mclust, which SC.MEB 1.1 depends on
-  cran <- c("PRECAST", "DR.SC", "iSC.MEB", "Seurat", "Rcpp", "RcppArmadillo", "flexclust",
+  cran <- c("PRECAST", "DR.SC", "Seurat", "Rcpp", "RcppArmadillo", "flexclust",
             "philentropy", "fastcluster", "dynamicTreeCut", "purrr", "deldir", "glue", "ggplot2",
             "mclust", "remotes", "BiocManager")
   bioc <- c("BayesSpace", "zellkonverter", "SingleCellExperiment", "SummarizedExperiment", "scran",
             "scater", "scuttle", "BiocSingular")
-  github <- character()
+  # iSC.MEB is no longer on CRAN. This commit of its authors' repository is its release 1.0.
+  github <- c(iSC.MEB = "XiaoZhangryy/iSC.MEB@233471ca6a96e2b5ada79f150d3574c1cd906e15")
   # SC.MEB was archived on CRAN. 1.1 is its last release.
   archive <- c(SC.MEB = "https://cran.r-project.org/src/contrib/Archive/SC.MEB/SC.MEB_1.1.tar.gz")
 }
 missing <- function(p) p[!vapply(p, requireNamespace, logical(1), quietly = TRUE)]
 
-todo <- missing(cran)
+if (getOption("Ncpus", 1L) == 1L) options(Ncpus = min(4L, parallel::detectCores()))   # build 4 packages at a time
+todo <- missing(c("remotes", "BiocManager"))
 if (length(todo)) install.packages(todo, lib = lib)
-todo <- missing(bioc)
-if (length(todo)) BiocManager::install(todo, lib = lib, update = FALSE, ask = FALSE)
-# From here on, dependencies come from this R's Bioconductor release, never a newer one.
+# CRAN and this R's Bioconductor release as one source. DR.SC and PRECAST are on CRAN and need
+# Bioconductor packages, so the two cannot be installed one after the other. And from here on,
+# dependencies come from this release, never a newer one.
 options(repos = BiocManager::repositories())
-if (length(github)) {
-  # lisi and SPARK ask for C++11, which RcppArmadillo >= 15.4 no longer compiles under:
+todo <- missing(c(cran, bioc))
+if (length(todo)) install.packages(todo, lib = lib)
+if (length(c(github, archive))) {
+  # lisi, SPARK and SC.MEB ask for C++11, which RcppArmadillo >= 15.4 no longer compiles under:
   # build them as C++14. R_MAKEVARS_USER replaces ~/.R/Makevars, so its lines are kept.
   user <- Sys.getenv("R_MAKEVARS_USER", "~/.R/Makevars")
   makevars <- tempfile("Makevars")

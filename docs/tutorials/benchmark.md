@@ -1,8 +1,7 @@
 # Benchmark the ten methods
 
 This tutorial runs all ten methods on sample 151509 and asks how close each one gets to the
-reference domain number (reference k). The table and figures below show the runs of the paper's
-benchmark on this sample, one per method.
+reference domain number (reference k).
 
 !!! tip "Summary"
     ```python

@@ -44,50 +44,50 @@ class Method:
     language: str
     env: str
     script: str
-    argv: Callable[[str, str, int], list] = field(repr=False)
+    argv: Callable[[str, str, int], list[str]] = field(repr=False)
     gpu: bool = False
     uses_kmax: bool = True
     big_stack: bool = False
-    kmax_limit: int = None
+    kmax_limit: int | None = None
     reference: str = ""
-    aliases: tuple = ()
+    aliases: tuple[str, ...] = ()
 
 
 _METHODS = [
     Method("PRECAST", "R", "r", "precast.R",
-           lambda h, o, k: [h, "2", str(k), "Visium", o], big_stack=True,
+           lambda h5ad, out, kmax: [h5ad, "2", str(kmax), "Visium", out], big_stack=True,
            reference="https://feiyoung.github.io/PRECAST/"),
     Method("SC.MEB", "R", "r", "scmeb.R",
-           lambda h, o, k: [h, "2", str(k), "Visium", o],
+           lambda h5ad, out, kmax: [h5ad, "2", str(kmax), "Visium", out],
            reference="https://shufeyangyi2015310117.github.io/SC.MEB/", aliases=("scmeb", "sc_meb")),
     Method("BayesSpace", "R", "r", "bayesspace.R",
-           lambda h, o, k: [h, o, str(k)],
+           lambda h5ad, out, kmax: [h5ad, out, str(kmax)],
            reference="https://www.ezstatconsulting.com/BayesSpace/"),
     Method("BNPSpace", "R", "r", "bnpspace.R",
-           lambda h, o, k: [h, o, str(k)], kmax_limit=30,    # `int Kmax = 30` in bnpspace_R/model.cpp
+           lambda h5ad, out, kmax: [h5ad, out, str(kmax)], kmax_limit=30,    # `int Kmax = 30` in bnpspace_R/model.cpp
            reference="https://github.com/new-zbc/BNPSpace"),
     Method("DR.SC", "R", "r", "drsc.R",
-           lambda h, o, k: [h, o, str(k), "Visium"],
+           lambda h5ad, out, kmax: [h5ad, out, str(kmax), "Visium"],
            reference="https://feiyoung.github.io/DR.SC/", aliases=("drsc",)),
     Method("iSC.MEB", "R", "r", "iscmeb.R",
-           lambda h, o, k: [h, "2", str(k), o], big_stack=True,
+           lambda h5ad, out, kmax: [h5ad, "2", str(kmax), out], big_stack=True,
            reference="https://xiaozhangryy.github.io/iSC.MEB/", aliases=("iscmeb",)),
     Method("CellCharter", "Python", "py", "run_cellcharter.py",
-           lambda h, o, k: ["--data_path", h, "--out_dir", o, "--kmax", str(k)], gpu=True,
+           lambda h5ad, out, kmax: ["--data_path", h5ad, "--out_dir", out, "--kmax", str(kmax)], gpu=True,
            reference="https://cellcharter.readthedocs.io/"),
     Method("DeepST", "Python", "py", "run_deepst.py",
-           lambda h, o, k: ["--data_path", h, "--save_path", o], gpu=True, uses_kmax=False,
+           lambda h5ad, out, kmax: ["--data_path", h5ad, "--save_path", out], gpu=True, uses_kmax=False,
            reference="https://github.com/JiangBioLab/DeepST"),
     Method("SpaGCN", "Python", "py", "run_spagcn.py",
-           lambda h, o, k: ["--data_path", h, "--save_path", o + "/cluster_results.csv"], uses_kmax=False,
+           lambda h5ad, out, kmax: ["--data_path", h5ad, "--save_path", out + "/cluster_results.csv"], uses_kmax=False,
            reference="https://github.com/jianhuupenn/SpaGCN"),
     Method("SpatialDE2", "Python", "spatialde", "run_spatialde.py",
-           lambda h, o, k: ["--data_path", h, "--out_dir", o, "--kmax", str(k)], gpu=True,
+           lambda h5ad, out, kmax: ["--data_path", h5ad, "--out_dir", out, "--kmax", str(kmax)], gpu=True,
            reference="https://github.com/PMBio/SpatialDE", aliases=("spatialde",)),
 ]
 
-METHODS = {m.name: m for m in _METHODS}
-_LOOKUP = {key.lower(): m for m in _METHODS for key in (m.name, *m.aliases)}
+METHODS = {method.name: method for method in _METHODS}
+_LOOKUP = {key.lower(): method for method in _METHODS for key in (method.name, *method.aliases)}
 
 
 def get_method(name):
@@ -142,4 +142,4 @@ def list_methods(gpu_only=False):
     >>> kdb.list_methods(gpu_only=True)
     ['CellCharter', 'DeepST', 'SpatialDE2']
     """
-    return [m.name for m in _METHODS if m.gpu or not gpu_only]
+    return [method.name for method in _METHODS if method.gpu or not gpu_only]

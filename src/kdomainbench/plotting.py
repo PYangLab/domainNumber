@@ -8,7 +8,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import FancyBboxPatch, Rectangle
 from matplotlib.ticker import LogLocator, MaxNLocator, ScalarFormatter
 
-from .results import _check_table, _labels, _read
+from .results import as_labels, check_table, read_obs
 
 __all__ = ["plot_k_estimates", "plot_metrics", "plot_runtime", "plot_spatial", "plot_spatial_grid"]
 
@@ -19,7 +19,7 @@ def __dir__():          # tab completion of kdb.pl shows the plots, not the impo
 
 def _successful(summary, *columns):
     """The successful runs of ``summary``, which must be the table of load_results with these columns."""
-    _check_table(summary, *columns)
+    check_table(summary, *columns)
     done = summary["success"].astype(bool)      # astype: the column of an empty table is not boolean
     if not done.any():
         raise ValueError("no successful runs in the summary table. Check the folder given to load_results")
@@ -75,20 +75,21 @@ def plot_k_estimates(summary, ax=None, k_reference=None):
     >>> ax = kdb.pl.plot_k_estimates(summary)
     >>> ax.figure.savefig("k_estimates.png", dpi=150, bbox_inches="tight")
     """
-    ok = _successful(summary, "k_estimated")
-    k = ok["k_estimated"].astype(float)
-    error = (k - (ok.get("k_reference", np.nan) if k_reference is None else k_reference)).astype(float)
+    successful = _successful(summary, "k_estimated")
+    k = successful["k_estimated"].astype(float)
+    error = (k - (successful.get("k_reference", np.nan) if k_reference is None else k_reference)).astype(float)
     scored = error.notna()
     if scored.any():                                    # then the figure is about the runs with a reference
-        ok, k, error = ok[scored], k[scored], error[scored]
+        successful, k, error = successful[scored], k[scored], error[scored]
     references = (k - error).dropna().unique()          # of the runs, from the column or from k_reference
     several = len(references) > 1                       # then only the k error is comparable
-    runs = ok.assign(x=error if several else k, side=np.sign(error))
+    runs = successful.assign(x=error if several else k, side=np.sign(error))
     order = list(runs.groupby("method")["x"].median().sort_values(kind="stable").index)
     dots = runs.groupby(["method", "x"], as_index=False).agg(side=("side", "first"), runs=("x", "size"))
     most = dots["runs"].max()
     area = (60 if most == 1 else 170) / most            # of one run, in points squared: the largest dot fits its row
-    sides = {-1: ("#3A6BA5", "fewer domains"), 0: ("#659B72", "as many domains"), 1: ("#C65A36", "more domains")}  # Fig. 2b
+    # the colors of Fig. 2b
+    sides = {-1: ("#3A6BA5", "fewer domains"), 0: ("#659B72", "as many domains"), 1: ("#C65A36", "more domains")}
     ax = ax or plt.subplots(figsize=(5.2, 0.3 * len(order) + 1.2))[1]
     ax.scatter(dots["x"], dots["method"].map(order.index), s=area * dots["runs"], zorder=3, edgecolors="black",
                linewidths=0.6, c=[sides[s][0] if s in sides else "0.55" for s in dots["side"]])
@@ -98,10 +99,10 @@ def plot_k_estimates(summary, ax=None, k_reference=None):
         marks.append(line)
         handles.append(ax.axvline(line, ls="--", lw=1, color="0.45", zorder=1))
         names.append("estimated k = reference k" if several else f"reference domain number ({references[0]:g})")
-        for side in sorted(set(dots["side"])):          # what the colors mean
+        for side in sorted(set(dots["side"])):
             handles.append(Line2D([], [], ls="", marker="o", ms=7, mfc=sides[side][0], mec="black", mew=0.6))
             names.append(sides[side][1])
-    if most > 1:                                        # what the dot areas mean
+    if most > 1:
         for n in (1, int(most)):
             handles.append(ax.scatter([], [], s=area * n, color="0.8", edgecolors="black", linewidths=0.6))
             names.append("1 run" if n == 1 else f"{n} runs")
@@ -186,13 +187,16 @@ def plot_metrics(summary, ax=None):
     >>> ax = kdb.pl.plot_metrics(summary)
     >>> ax.figure.savefig("metrics.png", dpi=150, bbox_inches="tight")
     """
-    ok = _successful(summary)
-    groups = {g: (color, [m for m in ms if m in ok and ok[m].notna().any()]) for g, (color, ms) in _METRIC_GROUPS.items()}
-    groups = {g: v for g, v in groups.items() if v[1]}
+    successful = _successful(summary)
+    groups = {}
+    for group, (color, names) in _METRIC_GROUPS.items():
+        names = [name for name in names if name in successful and successful[name].notna().any()]
+        if names:
+            groups[group] = color, names
     if not groups:
         raise ValueError("no run in the summary has a metric value. kdb.metrics(run) computes them, "
                          "or from the shell: kdomainbench metrics <folder>")
-    methods = list(dict.fromkeys(ok["method"]))
+    methods = list(dict.fromkeys(successful["method"]))
     y = np.arange(len(methods))[::-1]                           # the first method on top
     # Layout, in data units. x: one unit per metric, of which a bar's cell takes `width`, and `gap` more
     # between two groups. y: one unit per method. Above the matrix: the arrows (top + 0.36) and the group
@@ -200,58 +204,59 @@ def plot_metrics(summary, ax=None):
     # (from -1.55), then the key (from -3.4). When one of these moves, set_ylim at the end must follow.
     width, gap, pad = 0.84, 0.6, 0.08       # of a cell (and the thickness of a bar), between groups, around the matrix
     x = 0                                   # the left edge of the next cell
-    right = sum(len(ms) for _, ms in groups.values()) + gap * (len(groups) - 1) - pad
-    shades = {g: LinearSegmentedColormap.from_list(g, ["#F7F7F7", color]) for g, (color, _) in groups.items()}
+    right = sum(len(names) for _, names in groups.values()) + gap * (len(groups) - 1) - pad
+    shades = {group: LinearSegmentedColormap.from_list(group, ["#F7F7F7", color])
+              for group, (color, _) in groups.items()}
     key_width = 7.4                         # of the key below the matrix, which a narrow matrix must not cut
     ax = ax or plt.subplots(figsize=(0.52 * max(right, key_width) + 1.2, 0.3 * len(methods) + 2.4))[1]
     ax.barh(y[1::2], right + 2 * pad, left=-pad, height=1, color="#F0F0F0", zorder=0)     # every second row
     top, whiskers = len(methods) - 0.5, False
-    for g, (color, ms) in groups.items():
-        more = 0.3 * (len(ms) == 1)                             # a title is wider than one column
-        ax.add_patch(FancyBboxPatch((x - more, top + 0.75), len(ms) - 1 + width + 2 * more, 0.95, fc=color, ec="none",
-                                    boxstyle="round,pad=0,rounding_size=0.15", clip_on=False))
-        ax.text(x + (len(ms) - 1 + width) / 2, top + 1.22, g.replace(" ", "\n"), color="white", ha="center",
+    for group, (color, names) in groups.items():
+        more = 0.3 * (len(names) == 1)                          # a title is wider than one column
+        ax.add_patch(FancyBboxPatch((x - more, top + 0.75), len(names) - 1 + width + 2 * more, 0.95, fc=color,
+                                    ec="none", boxstyle="round,pad=0,rounding_size=0.15", clip_on=False))
+        ax.text(x + (len(names) - 1 + width) / 2, top + 1.22, group.replace(" ", "\n"), color="white", ha="center",
                 va="center", fontsize="x-small" if more else "small", linespacing=0.95)
-        for m in ms:
-            runs = ok[m].astype(float).groupby(ok["method"])
+        for metric in names:
+            runs = successful[metric].astype(float).groupby(successful["method"])
             # 12 decimals: sums that differ only by rounding (0.19999999999999998, 0.2, 2e-16, 0) are one value
-            mean, sd = runs.mean().reindex(methods).round(12), runs.std().reindex(methods)
-            lower = m in _LOWER_IS_BETTER
+            mean, deviation = runs.mean().reindex(methods).round(12), runs.std().reindex(methods)
+            lower = metric in _LOWER_IS_BETTER
             rank = (mean if lower else -mean).rank(method="min")
-            fill = shades[g](1 - (rank - 1) / max(rank.count() - 1, 1))
-            spread = sd.fillna(0)
-            lo, hi = min((mean - spread).min(), 0), _axis_top((mean + spread).max())
+            fill = shades[group](1 - (rank - 1) / max(rank.count() - 1, 1))
+            spread = deviation.fillna(0)
+            low, high = min((mean - spread).min(), 0), _axis_top((mean + spread).max())
 
-            def at(v):                                          # where a value lies on the metric's axis, inside its cell
-                return x + width * (v - lo) / (hi - lo)
-            has = mean.notna().to_numpy()
-            ax.barh(y[has], (at(mean) - at(0))[has], left=at(0), height=width, color=fill[has],
+            def at(value):                          # where a value lies on the metric's axis, inside its cell
+                return x + width * (value - low) / (high - low)
+            has_value = mean.notna().to_numpy()
+            ax.barh(y[has_value], (at(mean) - at(0))[has_value], left=at(0), height=width, color=fill[has_value],
                     edgecolor="black", linewidth=0.6, zorder=2)
-            several = sd.notna().to_numpy()
+            several = deviation.notna().to_numpy()
             whiskers = whiskers or several.any()
-            ax.errorbar(at(mean)[several], y[several], xerr=(at(mean + sd) - at(mean))[several], fmt="none",
+            ax.errorbar(at(mean)[several], y[several], xerr=(at(mean + deviation) - at(mean))[several], fmt="none",
                         ecolor="black", elinewidth=0.8, capsize=2, zorder=3)
-            for row in y[~has]:
+            for row in y[~has_value]:
                 ax.text(x + width / 2, row, "n/a", ha="center", va="center", fontsize="x-small", color="0.45")
             ax.text(x + width / 2, top + 0.36, "↓" if lower else "↑", ha="center", va="center",
                     color="#C0392B" if lower else "black", fontweight="bold")
             ax.hlines(-0.8, x, x + width, color="black", lw=0.6)            # the axis of the column,
             ax.vlines([at(0), x + width], -0.88, -0.72, color="black", lw=0.6)  # with a tick at 0 and at its end
             ax.text(at(0), -1.0, "0", ha="left", va="top", fontsize="x-small")
-            ax.text(x + width, -1.0, f"{hi:g}", ha="right", va="top", fontsize="x-small")
-            ax.text(x + width / 2, -1.55, m, ha="right", va="top", rotation=45, rotation_mode="anchor")
+            ax.text(x + width, -1.0, f"{high:g}", ha="right", va="top", fontsize="x-small")
+            ax.text(x + width / 2, -1.55, metric, ha="right", va="top", rotation=45, rotation_mode="anchor")
             x += 1
         x += gap
     ax.add_patch(Rectangle((-pad, -0.5), right + 2 * pad, len(methods), fill=False, ec="black", lw=0.6, zorder=4))
     # the key, below the matrix: one ramp per group, then the arrows and the whisker
     ax.text(0, -3.4, "Rank among the methods", va="center", fontsize="small", fontweight="bold")
-    for i, g in enumerate(groups):
+    for i, group in enumerate(groups):
         ax.pcolormesh(np.linspace(0, 3, 51), [-3.98 - 0.3 * i, -3.76 - 0.3 * i], np.linspace(0, 1, 50)[None],
-                      cmap=shades[g], rasterized=True)
+                      cmap=shades[group], rasterized=True)
     below = -3.8 - 0.3 * len(groups)                            # under the last ramp
     ax.text(0, below, "worst", ha="left", va="top", fontsize="small")
     ax.text(3, below, "best", ha="right", va="top", fontsize="small")
-    shown = {m for _, ms in groups.values() for m in ms}
+    shown = {metric for _, names in groups.values() for metric in names}
     notes = []                                                  # (text, color)
     if shown - _LOWER_IS_BETTER:
         notes.append(("↑  higher is better", "black"))
@@ -312,16 +317,16 @@ def plot_runtime(summary, metric="wall_time_s", ax=None, log=True):
     >>> kdb.pl.plot_runtime(summary)
     >>> kdb.pl.plot_runtime(summary, metric="peak_rss_mb", log=False)
     """
-    ok = _successful(summary, "device_used")
-    if metric not in ok:
+    successful = _successful(summary, "device_used")
+    if metric not in successful:
         raise KeyError(f"summary has no column {metric!r}: metric= names a numeric column of the table, "
                        f"for example 'wall_time_s' or 'peak_rss_mb'")
-    if not ok[metric].notna().any():
+    if not successful[metric].notna().any():
         raise ValueError(f"no successful run has a value in {metric!r}")
-    tab = ok.pivot_table(index="method", columns="device_used", values=metric, aggfunc="mean")
-    tab = tab.loc[tab.mean(axis=1).sort_values().index]
-    ax = ax or plt.subplots(figsize=(max(5, 0.6 * len(tab) + 2), 3.5))[1]
-    tab.plot.bar(ax=ax, width=0.8, logy=log)
+    means = successful.pivot_table(index="method", columns="device_used", values=metric, aggfunc="mean")
+    means = means.loc[means.mean(axis=1).sort_values().index]
+    ax = ax or plt.subplots(figsize=(max(5, 0.6 * len(means) + 2), 3.5))[1]
+    means.plot.bar(ax=ax, width=0.8, logy=log)
     if log:                                         # plain numbers at 1, 2 and 5 per decade
         ax.yaxis.set_major_locator(LogLocator(subs=(1, 2, 5)))
         ax.yaxis.set_major_formatter(ScalarFormatter())
@@ -378,24 +383,26 @@ def plot_spatial(clusters, h5ad, ax=None, title=None, s=8, spatial_key="spatial"
     """
     if isinstance(clusters, dict):
         raise TypeError("clusters holds several runs: kdb.pl.plot_spatial_grid draws them")
-    obs, xy = _read(h5ad, spatial_key)
-    lab = _labels(clusters).reindex(obs.index.astype(str))     # spots without a label are not drawn
-    if lab.isna().all():
+    obs, coordinates = read_obs(h5ad, spatial_key)
+    labels = as_labels(clusters).reindex(obs.index.astype(str))     # spots without a label are not drawn
+    if labels.isna().all():
         raise ValueError("no label belongs to a spot of the file. Both must use the same spot barcodes")
     ax = ax or plt.subplots(figsize=(4, 4))[1]
     # natural order: 2 before 10, Layer1 ... Layer6 before WM
-    cats = sorted(lab.dropna().unique(), key=lambda x: [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", x)])
+    domains = sorted(labels.dropna().unique(),
+                     key=lambda name: [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", name)])
     colors = plt.get_cmap("tab10").colors
-    if len(cats) > 10:                          # 40 distinct colors: enough for kmax = 30
+    if len(domains) > 10:                       # 40 distinct colors: enough for kmax = 30
         colors = plt.get_cmap("tab20").colors + plt.get_cmap("tab20b").colors
-    for i, c in enumerate(cats):
-        sel = (lab == c).to_numpy()
-        ax.scatter(xy[sel, 0], xy[sel, 1], s=s, color=colors[i % len(colors)], label=c, linewidths=0)
+    for i, domain in enumerate(domains):
+        spots = (labels == domain).to_numpy()
+        ax.scatter(coordinates[spots, 0], coordinates[spots, 1], s=s, color=colors[i % len(colors)],
+                   label=domain, linewidths=0)
     ax.set_aspect("equal")
     ax.invert_yaxis()
     ax.set_xticks([])
     ax.set_yticks([])
-    ax.set_title(title or f"k = {len(cats)}")
+    ax.set_title(title or f"k = {len(domains)}")
     if legend:
         ax.legend(loc="center left", bbox_to_anchor=(1, 0.5), frameon=False, markerscale=2)
     return ax
@@ -453,8 +460,8 @@ def plot_spatial_grid(results, h5ad, ncols=5, s=4, spatial_key="spatial"):
     n = len(results)
     nrows = int(np.ceil(n / ncols))
     fig, axes = plt.subplots(nrows, ncols, figsize=(3 * ncols, 3 * nrows), squeeze=False)
-    for ax, (name, cl) in zip(axes.flat, results.items()):
-        labels = _labels(cl)
+    for ax, (name, clusters) in zip(axes.flat, results.items()):
+        labels = as_labels(clusters)
         plot_spatial(labels, h5ad, ax=ax, s=s, title=f"{name} (k = {labels.nunique()})", spatial_key=spatial_key)
     for ax in list(axes.flat)[n:]:
         ax.axis("off")
