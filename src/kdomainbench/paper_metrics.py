@@ -13,10 +13,9 @@ from pathlib import Path
 import pandas as pd
 
 from . import config
-from .results import read_clusters
+from .results import METRICS, read_clusters
 
 SCRIPTS = Path(__file__).resolve().parent / "metric_scripts"
-METRICS = ["ARI", "spARI", "NMI", "FM", "AMI", "Purity", "HOM", "COM", "PAS", "CHAOS", "LISI", "SCS"]
 
 
 class MetricsFailed(RuntimeError):
@@ -79,9 +78,10 @@ def metrics(run, h5ad=None, recompute=False):
     if out.exists() and not recompute:
         return pd.read_csv(out, index_col="metric")["value"]
     if h5ad is None:
-        if not (run / "run_info.json").is_file():
-            raise FileNotFoundError(f"{run} has no run_info.json to name its input file: pass h5ad=")
-        h5ad = json.loads((run / "run_info.json").read_text())["h5ad"]
+        record = run / "run_info.json"
+        h5ad = json.loads(record.read_text()).get("h5ad") if record.is_file() else None
+        if h5ad is None:
+            raise FileNotFoundError(f"{run} has no run_info.json that names its input file: pass h5ad=")
     h5ad = Path(h5ad).resolve()
     if not h5ad.is_file():
         raise FileNotFoundError(f"input file not found: {h5ad}")
@@ -93,25 +93,25 @@ def metrics(run, h5ad=None, recompute=False):
     ]
     log_path = run / "metric.log"
     parts = []
-    with tempfile.TemporaryDirectory() as tmp, open(log_path, "w") as log:
+    with tempfile.TemporaryDirectory() as scratch, open(log_path, "w") as log:
         log.write(f"[kdomainbench] metrics of {run} on {h5ad}\n")
-        labels = Path(tmp) / "cluster_results.csv"
+        labels = Path(scratch) / "cluster_results.csv"
         clusters.to_csv(labels)                     # spot_id,cluster: the header both scripts read
         for interpreter, script, env in steps:
-            part = Path(tmp) / f"{script}.csv"
-            r = subprocess.run([interpreter, str(SCRIPTS / script), str(h5ad), str(labels), str(part)],
-                               env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            log.write(f"[kdomainbench] {interpreter} {script}\n{r.stdout}")
+            part = Path(scratch) / f"{script}.csv"
+            done = subprocess.run([interpreter, str(SCRIPTS / script), str(h5ad), str(labels), str(part)],
+                                  env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            log.write(f"[kdomainbench] {interpreter} {script}\n{done.stdout}")
             log.flush()
-            if r.returncode:
-                tail = "".join(r.stdout.splitlines(True)[-20:])
-                raise MetricsFailed(f"{script} failed (exit {r.returncode}), see {log_path}\n{tail}")
+            if done.returncode:
+                tail = "".join(done.stdout.splitlines(True)[-20:])
+                raise MetricsFailed(f"{script} failed (exit {done.returncode}), see {log_path}\n{tail}")
             parts.append(pd.read_csv(part))
     table = pd.concat(parts, ignore_index=True)     # as the paper's merge_scs.py
     values = table.set_index("metric")["value"]
     # SCS compares the labels with their shuffles, so one domain has none (as in the paper's results).
     undefined = {"SCS"} if clusters["cluster"].nunique() == 1 else set()
-    missing = [m for m in METRICS if pd.isna(values.get(m)) and m not in undefined]
+    missing = [name for name in METRICS if pd.isna(values.get(name)) and name not in undefined]
     if missing:
         hint = " (PASTE's code returns no SCS with pandas 3 or later in kdb_py)" if missing == ["SCS"] else ""
         raise MetricsFailed(f"no value for {', '.join(missing)}{hint}, see {log_path}")

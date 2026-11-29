@@ -11,7 +11,7 @@ folder:
 ```bash title="terminal"
 module load R                                    # if R comes as a module
 KDB_ENVS_DIR=/project/envs bash envs/install_envs.sh
-Rscript envs/install_r_packages.R                # the R packages, into your R
+/project/envs/kdb_py/bin/kdomainbench install r  # the R packages, into your R
 /project/envs/kdb_py/bin/kdomainbench check
 ```
 
@@ -30,6 +30,7 @@ the method did not finish, so the scheduler marks the job as failed.
 #SBATCH --mem=16G
 #SBATCH --time=02:00:00
 module load R                # only for the six R methods
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 /project/envs/kdb_py/bin/kdomainbench run -m "$1" -i data/D3_151509_5k.h5ad -o results/
 ```
 
@@ -40,8 +41,11 @@ for m in PRECAST SC.MEB BayesSpace BNPSpace DR.SC iSC.MEB \
 done
 ```
 
-iSC.MEB starts 10 workers and PRECAST 4 (`PRECAST_CORES`). A job that reaches its time limit is
-stopped together with the method, and its `run_info.json` records `"success": false`.
+iSC.MEB starts 10 workers and PRECAST 4 (`PRECAST_CORES`). CellCharter, DeepST and SpaGCN use
+every core of the machine unless `OMP_NUM_THREADS` says how many, as in the script above. On a
+shared server without a scheduler, set it yourself, for example `export OMP_NUM_THREADS=4`.
+A job that reaches its time limit is stopped together with the method, and its `run_info.json`
+records `"success": false`.
 
 ## 3. Use a GPU
 

@@ -1,21 +1,30 @@
 """Fast tests that need no method environment."""
 import argparse
+import hashlib
+import importlib.util
+import io
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
 import time
+import types
 import warnings
 from pathlib import Path
 
+import anndata
 import matplotlib
+import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.colors import to_rgba
+from matplotlib.container import BarContainer
 
 import kdomainbench as kdb
-from kdomainbench import cli, config, runner
+from kdomainbench import cli, config, example, runner
 from kdomainbench.registry import get_method
 
 matplotlib.use("Agg")                   # figures are drawn into memory, never shown
@@ -42,8 +51,6 @@ METHOD_SCRIPTS = {
 
 def _sample(path, n=6):
     """A small annotated .h5ad file with spot coordinates, and its AnnData object."""
-    import anndata
-    import numpy as np
     adata = anndata.AnnData(np.ones((n, 2), dtype="float32"))
     adata.obs_names = [f"s{i}" for i in range(n)]
     adata.obs["clusters"] = ["x"] * (n // 2) + ["y"] * (n - n // 2)
@@ -63,7 +70,6 @@ def _finished_run(root, h5ad, method="DR.SC", labels=("0", "0", "0", "1", "1", "
 
 
 def test_method_scripts_are_pinned():
-    import hashlib
     scripts = {str(f.relative_to(runner.METHODS_DIR)) for f in runner.METHODS_DIR.rglob("*")
                if f.suffix in (".R", ".py", ".cpp")}
     assert scripts == set(METHOD_SCRIPTS)
@@ -87,23 +93,48 @@ def test_registry():
         get_method("nope")
 
 
-# ---- environments -------------------------------------------------------------------------
+def test_tab_completion_shows_the_public_names():
+    assert sorted(dir(kdb)) == sorted([*kdb.__all__, "__version__"])
+    assert sorted(dir(kdb.pl)) == sorted(kdb.pl.__all__)
+
+
+def test_an_interpreter_named_by_a_relative_path_is_made_absolute(tmp_path, monkeypatch):
+    """The method starts in its run folder, where a relative path would point nowhere."""
+    python = tmp_path / "envs" / "python"
+    python.parent.mkdir()
+    python.write_text("#!/bin/sh\n")
+    python.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("KDB_PY_PYTHON", "envs/python")
+    monkeypatch.setenv("KDB_R_LIB", "rlib")
+    assert config.interpreter("py") == os.path.join(os.getcwd(), "envs/python")
+    assert config.r_lib() == os.path.join(os.getcwd(), "rlib")
+    monkeypatch.setenv("KDB_PY_PYTHON", sys.executable)             # an absolute path stays as it is written
+    assert config.interpreter("py") == sys.executable
+
+
+def test_a_missing_environment_names_the_command_and_the_page(monkeypatch):
+    monkeypatch.delenv("KDB_PY_PYTHON", raising=False)
+    monkeypatch.setattr(config, "_env_dirs", lambda: [])
+    with pytest.raises(FileNotFoundError, match="'kdomainbench install py' .*domainNumber/installation.html"):
+        config.interpreter("py")
+
 
 def test_device_env(monkeypatch):
     m = get_method("DeepST")
     monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
-    assert runner._build_env(m, "cpu", None)["CUDA_VISIBLE_DEVICES"] == ""
-    env = runner._build_env(m, "gpu", None)                 # nothing assigned: GPU 0
+    assert runner.build_env(m, "cpu", None)["CUDA_VISIBLE_DEVICES"] == ""
+    env = runner.build_env(m, "gpu", None)                 # nothing assigned: GPU 0
     assert env["CUDA_VISIBLE_DEVICES"] == "0" and env["CUDA_DEVICE_ORDER"] == "PCI_BUS_ID"
-    assert runner._build_env(m, "gpu", 2)["CUDA_VISIBLE_DEVICES"] == "2"
+    assert runner.build_env(m, "gpu", 2)["CUDA_VISIBLE_DEVICES"] == "2"
 
 
 def test_gpu_assigned_by_a_scheduler_is_kept(monkeypatch):
     m = get_method("DeepST")
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "3")
-    assert runner._build_env(m, "gpu", None)["CUDA_VISIBLE_DEVICES"] == "3"
-    assert runner._build_env(m, "gpu", 1)["CUDA_VISIBLE_DEVICES"] == "1"    # an explicit choice wins
-    assert runner._build_env(m, "cpu", None)["CUDA_VISIBLE_DEVICES"] == ""
+    assert runner.build_env(m, "gpu", None)["CUDA_VISIBLE_DEVICES"] == "3"
+    assert runner.build_env(m, "gpu", 1)["CUDA_VISIBLE_DEVICES"] == "1"    # an explicit choice wins
+    assert runner.build_env(m, "cpu", None)["CUDA_VISIBLE_DEVICES"] == ""
 
 
 def test_environment_next_to_the_running_one_is_found(tmp_path, monkeypatch):
@@ -146,8 +177,6 @@ def test_set_env_and_the_isolated_r_library(monkeypatch, tmp_path):
         kdb.set_env("julia", sys.executable)
 
 
-# ---- running ------------------------------------------------------------------------------
-
 class _Stop(Exception):
     """Raised in place of starting the method."""
 
@@ -178,6 +207,7 @@ def test_cpu_only_method_warns_on_gpu(tmp_path, monkeypatch):
     assert any("no GPU implementation" in str(x.message) for x in w)
     assert seen["env"]["CUDA_VISIBLE_DEVICES"] == ""
     assert "--device" not in seen["cmd"]
+    assert seen["cmd"][:2] == ["bash", "-c"] and seen["cmd"][3:5] == ["bash", "python"]     # PRECAST needs the big stack
     # the run that never finished is on record as a failed run
     assert json.loads((tmp_path / "o" / "PRECAST" / "x_gpu" / "run_info.json").read_text())["success"] is False
 
@@ -199,6 +229,7 @@ WRITE = "import sys\nopen(sys.argv[sys.argv.index('--save_path') + 1], 'w').writ
 
 def test_run_reads_the_labels_and_records_the_run(tmp_path, monkeypatch):
     h5ad = _fake_method(tmp_path, monkeypatch, WRITE.format("spot_id,cluster\na,0\nb,1\nc,NA\n"))
+    monkeypatch.setenv("OMP_NUM_THREADS", "4")
     clusters = kdb.run("SpaGCN", h5ad, out_root=tmp_path / "o", verbose=False)
     assert clusters["cluster"].tolist() == ["0", "1"]       # the spot without a label is no domain
     summary = kdb.load_results(tmp_path, score=False)
@@ -210,6 +241,7 @@ def test_run_reads_the_labels_and_records_the_run(tmp_path, monkeypatch):
         assert kdb.k_accuracy(summary.drop(columns="score_error")).empty
     info = json.loads((tmp_path / "o" / "SpaGCN" / "x_cpu" / "run_info.json").read_text())
     assert info["kdomainbench"] == kdb.__version__ and info["env"]["KDB_METHODS_DIR"] == str(runner.METHODS_DIR)
+    assert info["env"]["OMP_NUM_THREADS"] == "4"            # the thread cap of the PyTorch methods is on record
     assert "pandas==" in (tmp_path / "o" / "SpaGCN" / "x_cpu" / "packages.txt").read_text()
 
 
@@ -265,8 +297,9 @@ def test_the_settings_are_checked_before_anything_runs(tmp_path):
 def test_kmax_is_checked_before_anything_runs(tmp_path):
     h5ad = tmp_path / "x.h5ad"
     h5ad.touch()
-    with pytest.raises(ValueError, match="at least 2"):
-        kdb.run("DR.SC", h5ad, kmax=1)
+    for method, kmax in (("DR.SC", 1), ("SpaGCN", 0)):      # also for a method that does not use kmax
+        with pytest.raises(ValueError, match="at least 2"):
+            kdb.run(method, h5ad, kmax=kmax)
     for kmax in (31, "31"):                     # from the command line or a config file it may be text
         with pytest.raises(ValueError, match="BNPSpace accepts kmax up to 30"):
             kdb.run_all(h5ad, kmax=kmax, out_root=tmp_path / "r")
@@ -334,10 +367,10 @@ def test_run_all_goes_on_when_an_environment_is_missing(tmp_path, monkeypatch):
     assert kdb.run_all(h5ad, methods=[]) == {} and calls == []          # nothing asked, nothing run
 
 
-def test_run_all_goes_on_when_a_method_fails(tmp_path, monkeypatch):
+def test_run_all_goes_on_when_a_method_fails(tmp_path, monkeypatch, capsys):
     def fake_run(name, h5ad, **kw):
         if name == "DR.SC":
-            raise kdb.MethodFailed("DR.SC failed (exit 1)", log=log)
+            raise kdb.MethodFailed("DR.SC failed (exit 1)\nthe last line of the log", log=log)
         return pd.DataFrame({"cluster": ["0"]}, index=pd.Index(["a"], name="spot_id"))
 
     monkeypatch.setattr(runner, "run", fake_run)
@@ -345,6 +378,11 @@ def test_run_all_goes_on_when_a_method_fails(tmp_path, monkeypatch):
     log = tmp_path.resolve() / "o" / "DR.SC" / "x_cpu" / "run.log"
     with pytest.warns(UserWarning, match=f"1 of 2 methods did not finish:\n  DR.SC failed, see {re.escape(str(log))}"):
         assert list(kdb.run_all(tmp_path / "x.h5ad", methods=["DR.SC", "SC.MEB"], out_root=tmp_path / "o")) == ["SC.MEB"]
+    for verbose, printed in ((True, False), (False, True)):     # the log's last lines, unless they were just shown
+        capsys.readouterr()
+        with pytest.warns(UserWarning):
+            kdb.run_all(tmp_path / "x.h5ad", methods=["DR.SC"], out_root=tmp_path / "o", verbose=verbose)
+        assert ("the last line of the log" in capsys.readouterr().out) is printed
 
 
 def test_cli_run_uses_one_folder_layout_and_reports_failures(tmp_path, monkeypatch):
@@ -354,7 +392,7 @@ def test_cli_run_uses_one_folder_layout_and_reports_failures(tmp_path, monkeypat
         calls.append((methods, out_root))
         return {"DR.SC": None}
 
-    monkeypatch.setattr(kdb, "run_all", fake_run_all)
+    monkeypatch.setattr(runner, "run_all", fake_run_all)
     cli.main(["run", "-m", "drsc", "-i", "x.h5ad", "-o", str(tmp_path)])
     assert calls[-1] == (["DR.SC"], str(tmp_path))
     cli.main(["run", "-m", "DR.SC", "drsc", "-i", "x.h5ad"])    # named twice: run once, and counted once
@@ -383,6 +421,131 @@ def test_check_reports_every_environment(tmp_path, monkeypatch, capsys, flags):
     assert stop.value.code == 1                 # this Python has no torch: the check must say so
 
 
+def _install_calls(monkeypatch, tmp_path, tools=("mamba", "conda"), existing=()):
+    """What ``kdomainbench install`` would run: every (command, environment), with no conda environment there
+    but those of ``existing`` and with these tools on PATH."""
+    calls = []
+    monkeypatch.setattr(subprocess, "run", lambda command, env: calls.append((command, env)) or types.SimpleNamespace(returncode=0))
+
+    def interpreter(key):
+        if key in config.DEFAULT_ENV_NAMES and key not in existing:
+            raise FileNotFoundError(key)
+        return f"interpreter-of-{key}"
+
+    monkeypatch.setattr(config, "interpreter", interpreter)
+    which = shutil.which                                    # a full path, as KDB_METRICS_RSCRIPT gives, stays real
+    monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}" if name in tools else os.path.isabs(name) and which(name))
+    for variable in ("CONDA", "KDB_ENVS_DIR", "KDB_R_LIB", "KDB_METRICS_RSCRIPT", "PYTHONNOUSERSITE"):
+        monkeypatch.delenv(variable, raising=False)
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    return calls
+
+
+def test_install_runs_conda_and_rscript_on_the_files_of_the_package(tmp_path, monkeypatch, capsys):
+    calls = _install_calls(monkeypatch, tmp_path)
+    yml, script = str(config.ENV_FILES / "kdb_py.yml"), str(config.ENV_FILES / "install_r_packages.R")
+    assert Path(yml).is_file() and Path(script).is_file() and (config.ENV_FILES / "kdb_spatialde.yml").is_file()
+
+    cli.main(["install"])                                   # by default the three parts the methods need
+    assert [command for command, _ in calls] == [
+        ["/bin/mamba", "env", "create", "-n", "kdb_py", "-f", yml],
+        ["/bin/mamba", "env", "create", "-n", "kdb_spatialde", "-f", yml.replace("kdb_py", "kdb_spatialde")],
+        ["interpreter-of-r", script]]
+    # pip, inside conda, must not take the packages of ~/.local or PYTHONPATH for installed ones
+    assert all(env["PYTHONNOUSERSITE"] == "1" and "PYTHONPATH" not in env for _, env in calls[:2])
+
+    del calls[:]
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("KDB_ENVS_DIR", "my envs")           # a relative folder, with a space
+    monkeypatch.setenv("KDB_R_LIB", str(tmp_path / "rlib"))
+    cli.main(["install", "py", "py", "r", "metrics"])       # a part named twice is installed once
+    folder = os.path.join(os.getcwd(), "my envs")
+    assert [command for command, _ in calls] == [
+        ["/bin/mamba", "env", "create", "-p", os.path.join(folder, "kdb_py"), "-f", yml],
+        ["interpreter-of-r", script, str(tmp_path / "rlib")],
+        ["interpreter-of-metrics", script, "--metrics", str(tmp_path / "rlib")]]
+    assert calls[1][1]["R_LIBS"] == str(tmp_path / "rlib") and calls[1][1]["R_LIBS_USER"] == "/nonexistent"
+    printed = capsys.readouterr().out
+    assert f"-p '{folder}/kdb_py'" in printed and f"keep KDB_ENVS_DIR={folder} set" in printed
+
+    del calls[:]
+    monkeypatch.setenv("KDB_METRICS_RSCRIPT", sys.executable)       # an R of its own for the metrics:
+    cli.main(["install", "metrics"])                                # as when they run, it does not get KDB_R_LIB
+    assert calls[0][0] == ["interpreter-of-metrics", script, "--metrics"] and "R_LIBS" not in calls[0][1]
+
+    with pytest.raises(SystemExit, match="not conda_env"):
+        cli.main(["install", "conda_env"])
+    monkeypatch.setattr(subprocess, "run", lambda command, env: types.SimpleNamespace(returncode=1))
+    with pytest.raises(SystemExit, match="installing py failed"):       # and the later parts are not attempted
+        cli.main(["install"])
+
+
+def test_install_leaves_an_environment_that_is_there(tmp_path, monkeypatch, capsys):
+    calls = _install_calls(monkeypatch, tmp_path, existing=("py",))
+    cli.main(["install", "py", "spatialde"])
+    assert [command[4] for command, _ in calls] == ["kdb_spatialde"]
+    assert "py is there already: interpreter-of-py" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("tools, conda, used", [(("mamba", "conda"), None, "/bin/mamba"), (("conda",), None, "/bin/conda"),
+                                                (("mamba", "mine"), "mine", "/bin/mine"),
+                                                (("conda",), "/usr/share/miniconda", "/bin/conda")])
+def test_install_picks_the_conda_that_can_run(tmp_path, monkeypatch, tools, conda, used):
+    """CONDA first when it names a program (some machines set it to a folder), then mamba, then conda."""
+    calls = _install_calls(monkeypatch, tmp_path, tools=tools)
+    if conda:
+        monkeypatch.setenv("CONDA", conda)
+    cli.main(["install", "py"])
+    assert calls[0][0][0] == used
+
+
+def test_install_starts_nothing_when_a_tool_is_missing(tmp_path, monkeypatch):
+    calls = _install_calls(monkeypatch, tmp_path, tools=())
+    with pytest.raises(SystemExit, match="conda or mamba not found"):
+        cli.main(["install", "r", "py"])                    # R is there, conda is not: R is not started either
+    assert not calls
+
+
+def test_environments_in_the_folder_of_KDB_ENVS_DIR_are_found(tmp_path, monkeypatch):
+    for folder in ("first", "second"):                      # "second" stands for an older copy elsewhere
+        python = tmp_path / folder / "kdb_spatialde" / "bin" / "python"
+        python.parent.mkdir(parents=True)
+        python.touch()
+    monkeypatch.delenv("KDB_SPATIALDE_PYTHON", raising=False)
+    monkeypatch.setenv("CONDA_PREFIX", str(tmp_path / "second" / "kdb_spatialde"))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("KDB_ENVS_DIR", "first")             # looked in first, and counted from here
+    assert config.interpreter("spatialde") == os.path.join(os.getcwd(), "first", "kdb_spatialde", "bin", "python")
+
+
+def test_the_example_file_is_downloaded_once_and_checked(tmp_path, monkeypatch):
+    class Download(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *error):
+            pass
+
+    requests = []
+    monkeypatch.setattr(example.urllib.request, "urlopen",
+                        lambda url, timeout: requests.append(url) or Download(b"not the file"))
+    with pytest.raises(ValueError, match="checksum differs"):
+        kdb.example_data(tmp_path / "data")
+    assert not (tmp_path / "data").exists()                 # nothing is written
+    monkeypatch.setattr(example, "SHA256", hashlib.sha256(b"not the file").hexdigest())
+    path = kdb.example_data(tmp_path / "data")
+    assert path == tmp_path / "data" / "D3_151509_5k.h5ad" and path.read_bytes() == b"not the file"
+    assert kdb.example_data(tmp_path / "data") == path and len(requests) == 2      # the third call downloads nothing
+    path.write_bytes(b"cut short")
+    with pytest.raises(ValueError, match="D3_151509_5k.h5ad is not the example file"):     # a file that is there
+        kdb.example_data(tmp_path / "data")
+
+
+def test_the_example_file_of_the_repository_is_the_one_downloaded():
+    file = Path(__file__).resolve().parents[1] / "data" / "D3_151509_5k.h5ad"
+    assert hashlib.sha256(file.read_bytes()).hexdigest() == example.SHA256
+
+
 def test_check_looks_for_every_package_the_r_scripts_load():
     packages = cli._r_packages()
     assert {"PRECAST", "SC.MEB", "BayesSpace", "DR.SC", "iSC.MEB", "zellkonverter",   # the methods
@@ -396,8 +559,6 @@ def test_a_gpu_method_is_told_its_device(tmp_path, monkeypatch):
         kdb.run("DeepST", tmp_path / "x.h5ad", device="gpu", out_root=tmp_path, verbose=False)
     assert seen["cmd"][-2:] == ["--device", "gpu"]
 
-
-# ---- scoring ------------------------------------------------------------------------------
 
 def test_read_clusters_and_evaluate(tmp_path):
     (tmp_path / "cluster_results.csv").write_text("cell_id,cluster\na,1\nb,1\nc,2\nd,2\n")
@@ -413,6 +574,39 @@ def test_evaluate_rejects_runs_that_share_no_spot():
     reference = pd.Series(["x", "x", "y"], index=["a", "b", "c"])
     with pytest.raises(ValueError, match="share no spot"):
         kdb.evaluate(clusters, reference)
+
+
+def test_labels_of_spots_the_file_does_not_have_are_reported(tmp_path):
+    """A partial barcode match is scored on the shared spots, and said."""
+    adata = _sample(tmp_path / "s.h5ad")
+    labels = pd.Series(["0", "0", "0", "1", "1", "1"], index=["s0", "s1", "s2", "s3", "t4", "t5"])
+    for reference in (tmp_path / "s.h5ad", adata):
+        with pytest.warns(UserWarning, match="2 of 6 labels belong to no spot of the input file"):
+            assert kdb.evaluate(labels, reference)["n_spots_scored"] == 4
+    _finished_run(tmp_path / "runs", tmp_path / "s.h5ad", labels=("0", "0", "0", "1", "1", "1", "1", "1"))
+    with pytest.warns(UserWarning, match="2 of 8 labels of .*DR.SC.* belong to no spot of the input file"):
+        assert kdb.load_results(tmp_path / "runs")["n_spots_scored"].tolist() == [6]
+
+    annotation = kdb.reference_annotation(adata)        # a Series, which need not hold every spot of a file
+    adata.obs.loc["s5", "clusters"] = None              # a spot without an annotation is a spot of the file
+    adata.write_h5ad(tmp_path / "t.h5ad")
+    _finished_run(tmp_path / "other", tmp_path / "t.h5ad")
+    with warnings.catch_warnings():                     # neither is a barcode mismatch
+        warnings.simplefilter("error", UserWarning)
+        assert kdb.evaluate(labels, annotation)["n_spots_scored"] == 4
+        assert kdb.evaluate(labels.rename(index={"t4": "s4", "t5": "s5"}), adata)["n_spots_scored"] == 5
+        assert kdb.load_results(tmp_path / "other")["n_spots_scored"].tolist() == [5]
+
+
+def test_a_file_without_annotation_is_scored_by_no_one_and_warns_no_one(tmp_path):
+    adata = _sample(tmp_path / "s.h5ad")
+    del adata.obs["clusters"]
+    adata.write_h5ad(tmp_path / "s.h5ad")
+    _finished_run(tmp_path / "runs", tmp_path / "s.h5ad")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        summary = kdb.load_results(tmp_path / "runs")
+    assert "no reference annotation" in summary.loc[0, "score_error"] and summary.loc[0, "k_estimated"] == 2
 
 
 def test_evaluate_rejects_duplicate_barcodes():
@@ -451,7 +645,8 @@ def test_load_results_scores_against_a_moved_input_file(tmp_path):
     (tmp_path / "runs" / "broken").mkdir()
     (tmp_path / "runs" / "broken" / "run_info.json").write_text("")      # a record cut short
 
-    summary = kdb.load_results(tmp_path / "runs").set_index("method")
+    with pytest.warns(UserWarning, match="successful runs without a score: 1 .* input file not found"):
+        summary = kdb.load_results(tmp_path / "runs").set_index("method")
     assert "input file not found" in summary.loc["M", "score_error"]
     assert summary["success"].tolist() == [True, False]                  # the broken record is listed as failed
     for h5ad in (tmp_path / "here.h5ad", {"S": tmp_path / "here.h5ad"}):
@@ -464,18 +659,45 @@ def test_load_results_scores_against_a_moved_input_file(tmp_path):
         kdb.load_results(tmp_path / "runs", h5ad=tmp_path / "here.h5ad")
 
 
+def test_a_record_made_by_hand_is_listed(tmp_path):
+    """Labels of another tool: a run folder whose run_info.json has few fields."""
+    _sample(tmp_path / "s.h5ad")
+    file = str(tmp_path / "s.h5ad")
+    records = dict(A=dict(h5ad=file), B=dict(success=True), C=dict(dataset="s", h5ad=file, success=True))
+    for method, record in records.items():
+        run = _finished_run(tmp_path / "runs", tmp_path / "s.h5ad", method=method)
+        (run / "run_info.json").write_text(json.dumps(dict(record, method=method)))
+    with pytest.warns(UserWarning, match="names no input file"):
+        summary = kdb.load_results(tmp_path / "runs").set_index("method")
+    assert summary["success"].tolist() == [False, True, True]       # without "success", a run counts as not finished
+    assert summary.loc["B", "score_error"] == "run_info.json names no input file"
+    assert summary.loc["C", "ARI"] == 1.0                           # the four fields the FAQ names are enough
+    summary = summary.drop("C")
+    with pytest.warns(UserWarning, match="no successful run could be scored"):
+        assert kdb.k_accuracy(summary.reset_index()).empty
+    with pytest.raises(FileNotFoundError, match="pass h5ad="):
+        kdb.metrics(tmp_path / "runs" / "B" / "s_cpu")
+
+
 def test_natural_inputs_are_accepted(tmp_path):
     adata = _sample(tmp_path / "s.h5ad")
     run = _finished_run(tmp_path / "runs", tmp_path / "s.h5ad")
-    for clusters in (run, str(run), kdb.read_clusters(run)):
+    file = pd.read_csv(run / "cluster_results.csv")
+    for clusters in (run, str(run), kdb.read_clusters(run), file, file.rename(columns={"spot_id": "cell_id"})):
         for reference in (tmp_path / "s.h5ad", adata, kdb.reference_annotation(adata), run, kdb.read_clusters(run)):
             assert kdb.evaluate(clusters, reference)["ARI"] == 1.0     # the last two: another run
     with pytest.raises(TypeError, match="without a 'cluster' column"):
         kdb.evaluate(kdb.load_results(tmp_path / "runs"), adata)
+    for call in (lambda: kdb.run("DR.SC", adata), lambda: kdb.run_all(adata),
+                 lambda: kdb.load_results(tmp_path / "runs", h5ad=adata)):
+        with pytest.raises(TypeError, match="save it with adata.write_h5ad"):    # where only a file will do
+            call()
     with pytest.raises(ValueError, match="not an .h5ad file"):              # a run's csv is no reference file
         kdb.evaluate(run, run / "cluster_results.csv")
     with pytest.raises(KeyError, match="its columns: clusters"):
         kdb.reference_annotation(adata, reference_key="layer")
+    adata.obs["layer"] = adata.obs["clusters"]
+    assert kdb.evaluate(run, adata, reference_key="layer")["ARI"] == 1.0
     with pytest.raises(ValueError, match="is an input file"):
         kdb.read_clusters(tmp_path / "s.h5ad")
     with pytest.raises(FileNotFoundError, match="not a run folder"):
@@ -510,8 +732,6 @@ def test_k_accuracy_ranks_by_k_error_then_ari():
     assert acc.loc["A", "runs"] == 2 and acc.loc["A", "exact_rate"] == 0.5
 
 
-# ---- figures ------------------------------------------------------------------------------
-
 def test_the_k_figure_has_one_row_per_method():
     summary = pd.DataFrame(dict(method=["B", "A"], k_estimated=[5, 3], success=True))
     ax = kdb.pl.plot_k_estimates(summary)
@@ -534,7 +754,6 @@ def test_the_k_figure_shows_the_k_error_for_several_reference_numbers():
 
 
 def test_the_k_figure_is_about_the_runs_with_a_reference_annotation():
-    from matplotlib.colors import to_rgba
     summary = pd.DataFrame(dict(method=["A", "A", "B", "B"], k_estimated=[5, 6, 9, 3],
                                 k_reference=[7, None, 7, None], success=True))
     dots = kdb.pl.plot_k_estimates(summary).collections[0]
@@ -548,8 +767,6 @@ def test_the_k_figure_is_about_the_runs_with_a_reference_annotation():
 
 
 def test_the_metric_figure_ranks_the_methods_within_a_metric():
-    from matplotlib.colors import to_rgba
-    from matplotlib.container import BarContainer
     summary = pd.DataFrame(dict(method=["A", "B", "C", "A"], success=True, ARI=[0.2, 0.6, 0.4, 0.4],
                                 PAS=[0.1, 0.3, 0.2, 0.1], SCS=[5.0, None, 3.0, 7.0]))
     ax = kdb.pl.plot_metrics(summary)
@@ -607,8 +824,6 @@ def test_the_figures(tmp_path):
         kdb.pl.plot_k_estimates("runs/")
 
 
-# ---- command line and docs --------------------------------------------------------------
-
 def test_cli_summarize(tmp_path, capsys):
     _sample(tmp_path / "s.h5ad")
     _finished_run(tmp_path / "runs", tmp_path / "s.h5ad")
@@ -617,7 +832,9 @@ def test_cli_summarize(tmp_path, capsys):
     assert "mean_abs_k_error" in out and (tmp_path / "t.csv").exists() and (tmp_path / "k.png").exists()
     _finished_run(tmp_path / "runs", tmp_path / "gone.h5ad", method="M")
     cli.main(["summarize", str(tmp_path / "runs")])
-    assert "not scored (1 of 2): input file not found" in capsys.readouterr().out    # once, below the table
+    printed = capsys.readouterr()
+    assert "not scored (1 of 2): input file not found" in printed.out    # once, below the table,
+    assert "without a score" not in printed.err                          # and not a second time as a warning
     cli.main(["summarize", str(tmp_path / "runs"), "--h5ad", str(tmp_path / "s.h5ad")])    # matched by its name
     with pytest.raises(SystemExit, match="input file not found"):
         cli.main(["summarize", str(tmp_path / "runs"), "--h5ad", str(tmp_path / "other.h5ad")])
@@ -633,8 +850,6 @@ def test_cli_summarize(tmp_path, capsys):
 
 def test_the_docs_checker_keeps_the_real_run_of_a_fast_method(tmp_path, monkeypatch):
     """scripts/check_docs.py gives a page the run a fast method made, not a reused one."""
-    import importlib.util
-    import types
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")      # what the checker sets, restored after the test
     spec = importlib.util.spec_from_file_location("check_docs", Path(__file__).resolve().parents[1] / "scripts/check_docs.py")
     check = importlib.util.module_from_spec(spec)

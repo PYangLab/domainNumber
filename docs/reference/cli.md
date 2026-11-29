@@ -6,6 +6,7 @@ the package, in `kdb_py`.
 | Command | Does | Python |
 |---|---|---|
 | [`kdomainbench methods`](#kdomainbench-methods) | Print the methods: language, environment, GPU, use of `kmax`. | [`kdb.list_methods`](methods.md#kdomainbench.list_methods) |
+| [`kdomainbench install`](#kdomainbench-install) | Create the conda environments and install the R packages. | |
 | [`kdomainbench check`](#kdomainbench-check) | Start each environment once and print its key packages. | |
 | [`kdomainbench run`](#kdomainbench-run) | Run methods on an `.h5ad` file. | [`kdb.run_all`](run.md#kdomainbench.run_all) |
 | [`kdomainbench metrics`](#kdomainbench-metrics) | Compute the twelve metrics of every finished run. | [`kdb.metrics`](scores.md#kdomainbench.metrics) |
@@ -33,6 +34,25 @@ kdomainbench methods
 ```
 
 Prints one line per method ([Discover methods](../tutorials/discover.md#list-the-methods)).
+
+## kdomainbench install
+
+```text
+kdomainbench install [py] [spatialde] [r] [metrics]
+```
+
+Creates the conda environments and installs the R packages, from the environment files and the
+R script that come with the package ([Installation](../installation.md#step-2-create-the-environments)).
+It needs conda or mamba for the environments and `Rscript` for the R packages.
+
+| Option | Meaning |
+|---|---|
+| `part` | One or more of `py` (the conda environment `kdb_py`), `spatialde` (`kdb_spatialde`), `r` (the R packages of the methods) and `metrics` (the R packages of the metric code). Default: `py spatialde r`. |
+
+An environment that is there already is left as it is. With `KDB_ENVS_DIR` set, the
+environments are created in that folder, and with `KDB_R_LIB` set, the R packages go to that
+library ([Environment variables](setup.md#environment-variables)). Keep both variables set
+afterwards.
 
 ## kdomainbench check
 

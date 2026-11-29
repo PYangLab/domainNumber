@@ -39,7 +39,7 @@ results = kdb.run_all(h5ad, kmax=30, device="gpu", gpu_id=0, out_root="kdb_resul
 |---|---|
 | [`kdb.read_clusters(path)`](reference/scores.md#kdomainbench.read_clusters) | The domains of one run folder. |
 | [`kdb.reference_annotation(h5ad, reference_key=)`](reference/scores.md#kdomainbench.reference_annotation) | The annotated domain of each spot. |
-| [`kdb.evaluate(clusters, reference)`](reference/scores.md#kdomainbench.evaluate) | `k_estimated`, `k_reference`, `k_error`, `ARI`, `NMI`, `n_spots_scored`. |
+| [`kdb.evaluate(clusters, reference, reference_key=)`](reference/scores.md#kdomainbench.evaluate) | `k_estimated`, `k_reference`, `k_error`, `ARI`, `NMI`, `n_spots_scored`. |
 | [`kdb.metrics(run, h5ad=, recompute=)`](reference/scores.md#kdomainbench.metrics) | The twelve metrics of the paper for one run, saved as `metric.csv`. |
 | [`kdb.MetricsFailed`](reference/scores.md#kdomainbench.MetricsFailed) | Raised by `metrics` when the metric code stops. |
 | [`kdb.load_results(root, reference_key=, score=, h5ad=)`](reference/scores.md#kdomainbench.load_results) | One row per run under `root`, scored. |
@@ -71,5 +71,6 @@ kdb.pl.plot_spatial_grid(results, h5ad, ncols=5).savefig("domains.png")
 | call | does |
 |---|---|
 | [`kdb.set_env(key, interpreter=, r_lib=)`](reference/setup.md#kdomainbench.set_env) | Points an environment at an interpreter for this session. |
-| [`kdomainbench` command](reference/cli.md) | `methods`, `check`, `run`, `metrics` and `summarize` from the shell. |
+| [`kdb.example_data(folder=)`](reference/setup.md#kdomainbench.example_data) | Downloads the example file of the tutorials to `data/`. |
+| [`kdomainbench` command](reference/cli.md) | `methods`, `install`, `check`, `run`, `metrics` and `summarize` from the shell. |
 | [Environment variables](reference/setup.md#environment-variables) | `KDB_PY_PYTHON`, `KDB_SPATIALDE_PYTHON`, `KDB_RSCRIPT`, `KDB_R_LIB`, … |

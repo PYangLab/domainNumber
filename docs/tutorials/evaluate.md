@@ -3,8 +3,7 @@
 A run gives one domain label per spot. `kdb.evaluate` compares them with the reference
 annotation: how far the estimated k is from the reference k, and how well the domains agree
 with the annotated ones. The examples score the runs of [Run a method](run.md), and the input
-file needs a reference annotation in `obs["clusters"]`. The outputs shown are those of the
-paper's benchmark runs on sample 151509.
+file needs a reference annotation in `obs["clusters"]`.
 
 !!! tip "Summary"
     ```python
@@ -33,8 +32,8 @@ or the annotation itself as a Series indexed by spot:
 
 ```python
 reference = kdb.reference_annotation(h5ad)                       # obs["clusters"], spots without a label dropped
-reference = kdb.reference_annotation(h5ad, reference_key="layer_guess")    # another column
 kdb.evaluate(clusters, reference)
+kdb.evaluate(clusters, h5ad, reference_key="layer_guess")        # another column of the file
 ```
 
 Another run in its place compares two methods
@@ -52,8 +51,9 @@ Another run in its place compares two methods
 | `n_spots_scored` | spots that have both a label and an annotation. ARI and NMI use these | |
 
 Labels and annotation are matched by spot barcode. `kdb.evaluate` raises a `ValueError` when
-they share no spot or when a barcode occurs twice. A partial match is scored without a warning,
-so check `n_spots_scored`.
+they share no spot or when a barcode occurs twice. With the file as the reference, it warns
+when some labels belong to no spot of the file, and scores the others. With a Series as the
+reference it does not warn, so check `n_spots_scored`.
 
 ## Score many runs
 

@@ -4,14 +4,17 @@ Each environment is found, in order, from
   1. an environment variable (KDB_PY_PYTHON, KDB_SPATIALDE_PYTHON, KDB_RSCRIPT, KDB_R_LIB, and
      KDB_METRICS_RSCRIPT for the metric code, which otherwise runs in the R of the methods),
   2. a value set with ``kdomainbench.set_env(...)``,
-  3. a conda env with the default name (kdb_py, kdb_spatialde) next to the environment
-     kdomainbench runs in or under the usual conda roots, and ``Rscript`` on PATH for R.
+  3. a conda env with the default name (kdb_py, kdb_spatialde) in the folder KDB_ENVS_DIR names,
+     next to the environment kdomainbench runs in or under the usual conda roots, and ``Rscript``
+     on PATH for R.
 """
 import os
 import shutil
 import sys
 from pathlib import Path
 
+DOCS = "https://pyanglab.github.io/domainNumber"
+ENV_FILES = Path(__file__).resolve().parent / "envs"     # kdb_py.yml, kdb_spatialde.yml, install_r_packages.R
 DEFAULT_ENV_NAMES = {"py": "kdb_py", "spatialde": "kdb_spatialde"}
 _ENV_VARS = {"py": "KDB_PY_PYTHON", "spatialde": "KDB_SPATIALDE_PYTHON", "r": "KDB_RSCRIPT",
              "metrics": "KDB_METRICS_RSCRIPT"}
@@ -56,17 +59,19 @@ def set_env(key, interpreter=None, r_lib=None):
 
 
 def _env_dirs():
-    """Folders that may hold the conda envs: first the one this Python's own env is in."""
-    dirs = [Path(sys.prefix).parent]
-    for var in ("CONDA_EXE", "MAMBA_EXE"):
-        if os.environ.get(var):
-            dirs.append(Path(os.environ[var]).resolve().parent.parent / "envs")
+    """Folders that may hold the conda envs: KDB_ENVS_DIR, then the one this Python's own env is in."""
+    folders = [Path(sys.prefix).parent]
+    if os.environ.get("KDB_ENVS_DIR"):
+        folders.insert(0, Path(from_here(os.environ["KDB_ENVS_DIR"])))
+    for variable in ("CONDA_EXE", "MAMBA_EXE"):
+        if os.environ.get(variable):
+            folders.append(Path(os.environ[variable]).resolve().parent.parent / "envs")
     if os.environ.get("CONDA_PREFIX"):
-        p = Path(os.environ["CONDA_PREFIX"])
-        dirs.append(p.parent if p.parent.name == "envs" else p / "envs")
+        prefix = Path(os.environ["CONDA_PREFIX"])
+        folders.append(prefix.parent if prefix.parent.name == "envs" else prefix / "envs")
     home = Path.home()
-    dirs += [home / d / "envs" for d in ("anaconda3", "miniconda3", "mambaforge", "miniforge3", ".conda")]
-    return list(dict.fromkeys(dirs))
+    folders += [home / name / "envs" for name in ("anaconda3", "miniconda3", "mambaforge", "miniforge3", ".conda")]
+    return list(dict.fromkeys(folders))
 
 
 def configured(key):
@@ -74,10 +79,16 @@ def configured(key):
     for source, path in ((_ENV_VARS[key], os.environ.get(_ENV_VARS[key])),
                          (f"set_env({key!r}, ...)", _overrides.get(key))):
         if path:
-            if not shutil.which(path):
+            found = shutil.which(path)
+            if not found:
                 raise FileNotFoundError(f"{source} points to {path}, which is not an interpreter")
-            return path
+            return from_here(found)
     return None
+
+
+def from_here(path):
+    """A relative path counted from the current folder, since a method starts in its run folder."""
+    return path if os.path.isabs(path) else os.path.join(os.getcwd(), path)
 
 
 def interpreter(key):
@@ -94,19 +105,20 @@ def interpreter(key):
         if found:
             return found
         raise FileNotFoundError("Rscript not found: install R 4.4 or later, or load it (for example "
-                                "'module load R'), or set KDB_RSCRIPT=/path/to/Rscript")
+                                f"'module load R'), or set KDB_RSCRIPT=/path/to/Rscript ({DOCS}/installation.html)")
     name = DEFAULT_ENV_NAMES[key]
-    for d in _env_dirs():
-        py = d / name / "bin" / "python"
-        if py.exists():
-            return str(py)
-    raise FileNotFoundError(f"conda env {name!r} not found: create it with 'bash envs/install_envs.sh' "
-                            f"(Installation, step 2), or set {_ENV_VARS[key]}=/path/to/python")
+    for folder in _env_dirs():
+        python = folder / name / "bin" / "python"
+        if python.exists():
+            return str(python)
+    raise FileNotFoundError(f"conda env {name!r} not found: create it with 'kdomainbench install {key}' "
+                            f"({DOCS}/installation.html), or set {_ENV_VARS[key]}=/path/to/python")
 
 
 def r_lib():
     """Optional isolated R library (only this library + base R are visible to the R methods)."""
-    return os.environ.get("KDB_R_LIB") or _overrides.get("r_lib")
+    library = os.environ.get("KDB_R_LIB") or _overrides.get("r_lib")
+    return library and from_here(library)
 
 
 def child_env(language, r_library=True):

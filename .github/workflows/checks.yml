@@ -17,6 +17,32 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install -e . pytest
       - run: python -m pytest -q
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - run: pip install dist/*.whl
+      # from an empty folder: the installed wheel, not the checkout, must hold every file the code reads
+      - run: |
+          mkdir empty && cd empty
+          kdomainbench --version
+          kdomainbench methods
+          python - <<'EOF'
+          import kdomainbench as kdb
+          from kdomainbench import config, paper_metrics, runner
+          files = [config.ENV_FILES / name for name in ("kdb_py.yml", "kdb_spatialde.yml", "install_r_packages.R")]
+          files += [runner.METHODS_DIR / method.script for method in kdb.METHODS.values()]
+          files += [runner.METHODS_DIR / "bnpspace_R" / "model.cpp", paper_metrics.SCRIPTS / "metrics.R",
+                    paper_metrics.SCRIPTS / "scs.py"]
+          missing = [str(file) for file in files if not file.is_file()]
+          assert not missing, missing
+          EOF
   site:
     runs-on: ubuntu-latest
     steps:

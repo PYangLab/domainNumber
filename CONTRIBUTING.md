@@ -54,7 +54,7 @@ Add a line to `CHANGELOG.md`, under "Unreleased", for every change a user notice
   | File | Made by |
   |---|---|
   | `snippets/results_table.md`, and `summary_5k.csv` and the figures of the benchmark in `docs/assets/` | `scripts/make_results_page.py` |
-  | `envs/kdb_py.yml`, `envs/kdb_spatialde.yml` | `envs/finalize_yml.py` |
+  | `kdb_py.yml`, `kdb_spatialde.yml` in `src/kdomainbench/envs/` | `envs/finalize_yml.py` |
   | `envs/kdb_r.lock.csv` | `envs/export_r_lock.R` |
   | `docs/assets/logo.svg`, `docs/assets/favicon.svg` | `scripts/make_logo.py` |
 
@@ -71,5 +71,5 @@ there, with the spot barcodes in the first column and the domain labels in a col
 `cluster`.
 
 Add its checksum to `METHOD_SCRIPTS` in `tests/test_basic.py`, its packages to
-`envs/install_r_packages.R` or the environment files, and its row to "The ten methods" in
+`src/kdomainbench/envs/install_r_packages.R` or the environment files, and its row to "The ten methods" in
 `docs/overview.md` and to the methods table of `docs/citation.md`.

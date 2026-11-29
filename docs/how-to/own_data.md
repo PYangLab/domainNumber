@@ -80,9 +80,8 @@ ok = summary[summary["success"]]
 results = {m: kdb.read_clusters(d) for m, d in zip(ok["method"], ok["out_dir"])}
 ```
 
-The example output is that of the paper's benchmark runs on sample 151509. Without an
-annotation the `k_error`, `ARI` and `NMI` columns are empty, and the `score_error` column says
-`no reference annotation`.
+Without an annotation the `k_error`, `ARI` and `NMI` columns are empty, and the `score_error`
+column says `no reference annotation`.
 
 Plot the estimates and the domains, and save the figures:
 

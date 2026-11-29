@@ -16,7 +16,7 @@ name the cause. For a missing package, run `kdomainbench check`.
 ## An environment is not found
 
 ```text
-FileNotFoundError: conda env 'kdb_py' not found: create it with 'bash envs/install_envs.sh' ...
+FileNotFoundError: conda env 'kdb_py' not found: create it with 'kdomainbench install py' ...
 FileNotFoundError: Rscript not found: install R 4.4 or later, or load it ...
 ```
 
@@ -41,6 +41,17 @@ ValueError: the clusters and the reference annotation share no spot. Both must b
 
 The labels and the annotation use different spot barcodes, for example with and without the
 `-1` suffix. Both must be indexed by the `obs_names` of the input file.
+
+## Runs are not scored, or only some of their spots
+
+```text
+UserWarning: successful runs without a score: 2 (the score_error column says why). The first: input file not found: ...
+UserWarning: 1287 of 4786 labels belong to no spot of the input file and are not scored: ...
+```
+
+The first: the runs were made on another machine, or the input file was moved. Name the file
+as it is here with `h5ad=` (`--h5ad` on the command line). The second: some labels and the
+file do not use the same spot barcodes, for example with and without the `-1` suffix.
 
 ## The file has no annotation
 
