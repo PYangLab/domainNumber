@@ -1347,8 +1347,8 @@ Python 3.10 or later. In the cloned folder:</p>
 <p class="admonition-title">Summary</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/PYangLab/domainNumber.git<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>domainNumber
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>bash<span class="w"> </span>envs/install_envs.sh<span class="w">                 </span><span class="c1"># the two Python environments</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>Rscript<span class="w"> </span>envs/install_r_packages.R<span class="w">         </span><span class="c1"># the R packages, into your R</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>conda<span class="w"> </span>activate<span class="w"> </span>kdb_py
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>conda<span class="w"> </span>activate<span class="w"> </span>kdb_py
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>kdomainbench<span class="w"> </span>install<span class="w"> </span>r<span class="w">                    </span><span class="c1"># the R packages, into your R</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>kdomainbench<span class="w"> </span>check<span class="w">                        </span><span class="c1"># checks that every environment starts</span>
 </code></pre></div>
 </div>
@@ -1357,7 +1357,7 @@ Python 3.10 or later. In the cloned folder:</p>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">cd</span><span class="w"> </span>domainNumber
 </code></pre></div>
 <p>The repository holds the package (<code>src/kdomainbench/</code>), one script per method
-(<code>src/kdomainbench/methods/</code>), the environment files (<code>envs/</code>) and the example file
+(<code>src/kdomainbench/methods/</code>), the environment files (<code>src/kdomainbench/envs/</code>) and the example file
 (<code>data/</code>, see <a href="#example-data">Example data</a>).</p>
 <h2 id="step-2-create-the-environments">Step 2: Create the environments<a class="headerlink" href="#step-2-create-the-environments" title="Permanent link">&para;</a></h2>
 <p>Which method runs where:</p>
@@ -1391,16 +1391,21 @@ Python 3.10 or later. In the cloned folder:</p>
 <div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>bash<span class="w"> </span>envs/install_envs.sh
 </code></pre></div>
 <p>This creates the conda environments <code>kdb_py</code> and <code>kdb_spatialde</code>, with the package versions
-fixed in <code>envs/</code>, and installs the <code>kdomainbench</code> package into <code>kdb_py</code>. The same environments
-run on machines with and without a GPU.</p>
+fixed in their environment files, and installs the <code>kdomainbench</code> package into <code>kdb_py</code>. The
+same environments run on machines with and without a GPU.</p>
 <p><code>KDB_ENVS_DIR=/project/envs bash envs/install_envs.sh</code> creates them in that folder instead of
 conda's default one. Activate <code>kdb_py</code> then by its path: <code>conda activate /project/envs/kdb_py</code>.</p>
+<p>With <code>kdomainbench</code> already in a Python of your own (<code>pip install .</code> in the cloned folder),
+<code>kdomainbench install py spatialde</code> creates the same two environments from the same files.
+On that route <code>kdb_py</code> holds the methods only, so keep working in your own Python. When
+<code>KDB_ENVS_DIR</code> named a folder for them, keep it set: it is where the environments are looked for.</p>
 <h3 id="r">R<a class="headerlink" href="#r" title="Permanent link">&para;</a></h3>
 <p>The R methods use the R you already have (R ≥ 4.4, with <abbr title="The repository of R packages for genomics.">Bioconductor</abbr> 3.19 or later).
 Install the packages the methods need:</p>
-<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Rscript<span class="w"> </span>envs/install_r_packages.R
+<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>conda<span class="w"> </span>activate<span class="w"> </span>kdb_py
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>kdomainbench<span class="w"> </span>install<span class="w"> </span>r
 </code></pre></div>
-<p>The script installs only what is missing, from CRAN and <abbr title="The repository of R packages for genomics.">Bioconductor</abbr>, at their current
+<p>The command installs only what is missing, from CRAN and <abbr title="The repository of R packages for genomics.">Bioconductor</abbr>, at their current
 versions. It installs into R's main library, or into your personal library when the main one
 is read-only, as with an R from a module.</p>
 <table>
@@ -1413,7 +1418,7 @@ is read-only, as with an R from a module.</p>
 <tbody>
 <tr>
 <td>CRAN</td>
-<td>PRECAST, DR.SC, iSC.MEB, Seurat, Rcpp, RcppArmadillo, flexclust, philentropy, fastcluster, dynamicTreeCut, purrr, deldir, glue, ggplot2, mclust (plus remotes and BiocManager to install the rest)</td>
+<td>PRECAST, DR.SC, Seurat, Rcpp, RcppArmadillo, flexclust, philentropy, fastcluster, dynamicTreeCut, purrr, deldir, glue, ggplot2, mclust (plus remotes and BiocManager to install the rest)</td>
 </tr>
 <tr>
 <td><abbr title="The repository of R packages for genomics.">Bioconductor</abbr></td>
@@ -1423,16 +1428,20 @@ is read-only, as with an R from a module.</p>
 <td>CRAN archive</td>
 <td>SC.MEB 1.1 (no longer on CRAN)</td>
 </tr>
+<tr>
+<td>GitHub</td>
+<td>iSC.MEB 1.0, from its authors' repository (no longer on CRAN)</td>
+</tr>
 </tbody>
 </table>
 <p>BNPSpace is not a package. Its C++ code ships with kDomainBench and is compiled at the start
 of each run.</p>
 <details class="note">
 <summary>A separate R library</summary>
-<p>To keep these packages apart from your other R work, give the script a folder and tell
-kDomainBench about it. The R methods then see only this library and base R.</p>
-<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Rscript<span class="w"> </span>envs/install_r_packages.R<span class="w"> </span>/project/kdb_rlib
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">KDB_R_LIB</span><span class="o">=</span>/project/kdb_rlib
+<p>To keep these packages apart from your other R work, name a folder in <code>KDB_R_LIB</code>. The
+packages are installed there, and the R methods then see only this library and base R.</p>
+<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">KDB_R_LIB</span><span class="o">=</span>/project/kdb_rlib
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>kdomainbench<span class="w"> </span>install<span class="w"> </span>r
 </code></pre></div>
 </details>
 <h3 id="the-metric-packages">The metric packages<a class="headerlink" href="#the-metric-packages" title="Permanent link">&para;</a></h3>
@@ -1473,7 +1482,7 @@ them depends on your R:</p>
 <tbody>
 <tr>
 <td>R ≥ 4.5 on <abbr title="The repository of R packages for genomics.">Bioconductor</abbr> ≥ 3.22</td>
-<td><code>Rscript envs/install_r_packages.R --metrics</code>. With a separate library, add its folder: <code>Rscript envs/install_r_packages.R --metrics $KDB_R_LIB</code></td>
+<td><code>kdomainbench install metrics</code>. With <code>KDB_R_LIB</code> set, they go to that library</td>
 </tr>
 <tr>
 <td>R ≥ 4.5 on <abbr title="The repository of R packages for genomics.">Bioconductor</abbr> 3.21</td>
@@ -1481,7 +1490,7 @@ them depends on your R:</p>
 </tr>
 <tr>
 <td>R 4.4 or older</td>
-<td>install R ≥ 4.5 next to it and run <code>/path/to/R-4.5/bin/Rscript envs/install_r_packages.R --metrics</code>, then <code>export KDB_METRICS_RSCRIPT=/path/to/R-4.5/bin/Rscript</code></td>
+<td>install R ≥ 4.5 next to it, <code>export KDB_METRICS_RSCRIPT=/path/to/R-4.5/bin/Rscript</code>, then <code>kdomainbench install metrics</code></td>
 </tr>
 </tbody>
 </table>
@@ -1521,7 +1530,7 @@ annotation. It has 7 domains, so the reference domain number is <strong>k = 7</s
 dataset in the benchmark, and <code>5k</code> its rounded number of spots. It is the benchmark's copy of
 the sample, filtered beforehand. It holds 4,786 spots and the 10,486 genes that had at least
 100 UMIs when the file was built (<code>var["n_counts"]</code>). The script that built it is not in this
-repository.</p>
+repository. Outside a cloned folder, <code>kdb.example_data()</code> downloads the file to <code>data/</code>.</p>
 <details class="note">
 <summary>What the file contains</summary>
 <ul>

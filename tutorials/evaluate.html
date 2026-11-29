@@ -1266,8 +1266,7 @@
 <p>A run gives one domain label per spot. <code>kdb.evaluate</code> compares them with the reference
 annotation: how far the estimated k is from the reference k, and how well the domains agree
 with the annotated ones. The examples score the runs of <a href="run.html">Run a method</a>, and the input
-file needs a reference annotation in <code>obs["clusters"]</code>. The outputs shown are those of the
-paper's benchmark runs on sample 151509.</p>
+file needs a reference annotation in <code>obs["clusters"]</code>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Summary</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">kdomainbench</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kdb</span>
@@ -1290,8 +1289,8 @@ paper's benchmark runs on sample 151509.</p>
 <p>The second argument is the <code>.h5ad</code> file, whose <code>obs["clusters"]</code> holds the reference annotation,
 or the annotation itself as a Series indexed by spot:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">reference</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">reference_annotation</span><span class="p">(</span><span class="n">h5ad</span><span class="p">)</span>                       <span class="c1"># obs["clusters"], spots without a label dropped</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">reference</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">reference_annotation</span><span class="p">(</span><span class="n">h5ad</span><span class="p">,</span> <span class="n">reference_key</span><span class="o">=</span><span class="s2">"layer_guess"</span><span class="p">)</span>    <span class="c1"># another column</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">kdb</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">clusters</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">kdb</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">clusters</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">kdb</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">clusters</span><span class="p">,</span> <span class="n">h5ad</span><span class="p">,</span> <span class="n">reference_key</span><span class="o">=</span><span class="s2">"layer_guess"</span><span class="p">)</span>        <span class="c1"># another column of the file</span>
 </code></pre></div>
 <p>Another run in its place compares two methods
 (<a href="../how-to/own_data.html#the-methods-will-disagree">Your own data</a>).</p>
@@ -1338,8 +1337,9 @@ or the annotation itself as a Series indexed by spot:</p>
 </tbody>
 </table>
 <p>Labels and annotation are matched by spot barcode. <code>kdb.evaluate</code> raises a <code>ValueError</code> when
-they share no spot or when a barcode occurs twice. A partial match is scored without a warning,
-so check <code>n_spots_scored</code>.</p>
+they share no spot or when a barcode occurs twice. With the file as the reference, it warns
+when some labels belong to no spot of the file, and scores the others. With a Series as the
+reference it does not warn, so check <code>n_spots_scored</code>.</p>
 <h2 id="score-many-runs">Score many runs<a class="headerlink" href="#score-many-runs" title="Permanent link">&para;</a></h2>
 <p><code>kdb.load_results</code> reads every <code>run_info.json</code> under a folder and scores each successful run
 against its own <code>.h5ad</code> file. The result has one row per run:</p>

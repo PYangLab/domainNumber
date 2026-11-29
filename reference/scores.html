@@ -1562,7 +1562,7 @@ a label are left out.</p>
 
 
 <a href="#kdomainbench.evaluate" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">evaluate</span><span class="p">(</span><span class="n">clusters</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">evaluate</span><span class="p">(</span><span class="n">clusters</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">reference_key</span><span class="o">=</span><span class="s1">'clusters'</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -1604,15 +1604,35 @@ normalized by the arithmetic mean of the two entropies (the scikit-learn default
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>The <code>.h5ad</code> file or AnnData object (its <code>obs["clusters"]</code> is read), the labels
-from <a class="autorefs autorefs-internal" title="            reference_annotation" href="#kdomainbench.reference_annotation">reference_annotation</a>, or another run (its
-labels or its run folder) to see how far two methods agree. For another <code>obs</code>
-column, pass <code>kdb.reference_annotation(h5ad, reference_key=...)</code>.</p>
+                <p>The <code>.h5ad</code> file or AnnData object, the labels from
+<a class="autorefs autorefs-internal" title="            reference_annotation" href="#kdomainbench.reference_annotation">reference_annotation</a>, or another run (its labels
+or its run folder) to see how far two methods agree.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
                     <b>TYPE:</b>
                       <code><span title="path">path</span> or <span title="anndata.AnnData">AnnData</span> or <span title="pandas.Series">Series</span> or <span title="pandas.DataFrame">DataFrame</span></code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>reference_key</code>
+            </td>
+            <td class="doc-param-details">
+              <div class="doc-md-description">
+                <p>Column of <code>obs</code> with the reference annotation, when <code>reference</code> is a file or an
+AnnData object.</p>
+              </div>
+              <p>
+                  <span class="doc-param-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="str">str</span></code>
+                  </span>
+                  <span class="doc-param-default">
+                    <b>DEFAULT:</b>
+                      <code>&#39;clusters&#39;</code>
                   </span>
               </p>
             </td>
@@ -1675,7 +1695,7 @@ precision) and <code>n_spots_scored</code> (the spots <abbr title="Adjusted Rand
             </td>
             <td class="doc-raises-details">
               <div class="doc-md-description">
-                <p>The file has no <code>obs["clusters"]</code>.</p>
+                <p><code>obs</code> has no column <code>reference_key</code>.</p>
               </div>
             </td>
           </tr>
@@ -1701,6 +1721,31 @@ precision) and <code>n_spots_scored</code> (the spots <abbr title="Adjusted Rand
               <div class="doc-md-description">
                 <p>No spot has both a label and an annotation (the two do not use the same barcodes),
 a barcode occurs twice, or the file is not an <code>.h5ad</code> file.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<table>
+      <thead>
+        <tr>
+          <th><span class="doc-section-title">WARNS</span></th>
+          <th><span>DESCRIPTION</span></th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+              <span class="doc-warns-annotation">
+                  <code><span title="UserWarning">UserWarning</span></code>
+              </span>
+            </td>
+            <td class="doc-warns-details">
+              <div class="doc-md-description">
+                <p><code>reference</code> is a file or an AnnData object, and some labels belong to none of its
+spots. They are not scored.</p>
               </div>
             </td>
           </tr>
@@ -2079,7 +2124,19 @@ The table is empty, with the columns above, when <code>root</code> holds no run.
             </td>
             <td class="doc-raises-details">
               <div class="doc-md-description">
-                <p><code>root</code> is not a folder, or a file given as <code>h5ad</code> does not exist.</p>
+                <p><code>root</code> is not a folder, or a file given as <code>h5ad</code> does not exist or is a folder.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+              <span class="doc-raises-annotation">
+                  <code><span title="TypeError">TypeError</span></code>
+              </span>
+            </td>
+            <td class="doc-raises-details">
+              <div class="doc-md-description">
+                <p><code>h5ad</code> is an AnnData object, not a file.</p>
               </div>
             </td>
           </tr>
@@ -2091,8 +2148,34 @@ The table is empty, with the columns above, when <code>root</code> holds no run.
             </td>
             <td class="doc-raises-details">
               <div class="doc-md-description">
-                <p><code>h5ad</code> is one file and the runs are of several datasets, or <code>h5ad</code> names a
-dataset that has no run under <code>root</code>.</p>
+                <p>A file given as <code>h5ad</code> is not an <code>.h5ad</code> file, <code>h5ad</code> is one file and the runs
+are of several datasets, or <code>h5ad</code> names a dataset that has no run under <code>root</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<table>
+      <thead>
+        <tr>
+          <th><span class="doc-section-title">WARNS</span></th>
+          <th><span>DESCRIPTION</span></th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+              <span class="doc-warns-annotation">
+                  <code><span title="UserWarning">UserWarning</span></code>
+              </span>
+            </td>
+            <td class="doc-warns-details">
+              <div class="doc-md-description">
+                <p>Successful runs could not be scored, for example because their input file is not
+found, or labels of a run belong to no spot of its input file. A file without an
+annotation gives no warning.</p>
               </div>
             </td>
           </tr>

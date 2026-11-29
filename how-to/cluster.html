@@ -1240,7 +1240,7 @@ method as its own batch job. The examples use Slurm.</p>
 folder:</p>
 <div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>module<span class="w"> </span>load<span class="w"> </span>R<span class="w">                                    </span><span class="c1"># if R comes as a module</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">KDB_ENVS_DIR</span><span class="o">=</span>/project/envs<span class="w"> </span>bash<span class="w"> </span>envs/install_envs.sh
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Rscript<span class="w"> </span>envs/install_r_packages.R<span class="w">                </span><span class="c1"># the R packages, into your R</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>/project/envs/kdb_py/bin/kdomainbench<span class="w"> </span>install<span class="w"> </span>r<span class="w">  </span><span class="c1"># the R packages, into your R</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>/project/envs/kdb_py/bin/kdomainbench<span class="w"> </span>check
 </code></pre></div>
 <p><code>kdomainbench check</code> also downloads the reader the R methods need, so run it once on a node
@@ -1254,15 +1254,19 @@ the method did not finish, so the scheduler marks the job as failed.</p>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1">#SBATCH --mem=16G</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1">#SBATCH --time=02:00:00</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>module<span class="w"> </span>load<span class="w"> </span>R<span class="w">                </span><span class="c1"># only for the six R methods</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>/project/envs/kdb_py/bin/kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-o<span class="w"> </span>results/
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OMP_NUM_THREADS</span><span class="o">=</span><span class="nv">$SLURM_CPUS_PER_TASK</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>/project/envs/kdb_py/bin/kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-o<span class="w"> </span>results/
 </code></pre></div>
 <div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">for</span><span class="w"> </span>m<span class="w"> </span><span class="k">in</span><span class="w"> </span>PRECAST<span class="w"> </span>SC.MEB<span class="w"> </span>BayesSpace<span class="w"> </span>BNPSpace<span class="w"> </span>DR.SC<span class="w"> </span>iSC.MEB<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">         </span>CellCharter<span class="w"> </span>DeepST<span class="w"> </span>SpaGCN<span class="w"> </span>SpatialDE2<span class="p">;</span><span class="w"> </span><span class="k">do</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>sbatch<span class="w"> </span>run_method.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$m</span><span class="s2">"</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">done</span>
 </code></pre></div>
-<p>iSC.MEB starts 10 workers and PRECAST 4 (<code>PRECAST_CORES</code>). A job that reaches its time limit is
-stopped together with the method, and its <code>run_info.json</code> records <code>"success": false</code>.</p>
+<p>iSC.MEB starts 10 workers and PRECAST 4 (<code>PRECAST_CORES</code>). CellCharter, DeepST and SpaGCN use
+every core of the machine unless <code>OMP_NUM_THREADS</code> says how many, as in the script above. On a
+shared server without a scheduler, set it yourself, for example <code>export OMP_NUM_THREADS=4</code>.
+A job that reaches its time limit is stopped together with the method, and its <code>run_info.json</code>
+records <code>"success": false</code>.</p>
 <h2 id="3-use-a-gpu">3. Use a GPU<a class="headerlink" href="#3-use-a-gpu" title="Permanent link">&para;</a></h2>
 <p>With <code>-d gpu</code>, the method uses the GPU your scheduler assigned through <code>CUDA_VISIBLE_DEVICES</code>.
 <code>--gpu-id</code> overrides it. Only CellCharter, DeepST and SpatialDE2 use the GPU.</p>

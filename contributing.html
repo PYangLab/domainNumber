@@ -1287,7 +1287,7 @@ on macOS:</p>
 <td><code>scripts/make_results_page.py</code></td>
 </tr>
 <tr>
-<td><code>envs/kdb_py.yml</code>, <code>envs/kdb_spatialde.yml</code></td>
+<td><code>kdb_py.yml</code>, <code>kdb_spatialde.yml</code> in <code>src/kdomainbench/envs/</code></td>
 <td><code>envs/finalize_yml.py</code></td>
 </tr>
 <tr>
@@ -1312,7 +1312,7 @@ the script's arguments. The script runs in the run folder and writes <code>clust
 there, with the spot barcodes in the first column and the domain labels in a column named
 <code>cluster</code>.</p>
 <p>Add its checksum to <code>METHOD_SCRIPTS</code> in <code>tests/test_basic.py</code>, its packages to
-<code>envs/install_r_packages.R</code> or the environment files, and its row to "The ten methods" in
+<code>src/kdomainbench/envs/install_r_packages.R</code> or the environment files, and its row to "The ten methods" in
 <code>docs/overview.md</code> and to the methods table of <code>docs/citation.md</code>.</p>
 
 

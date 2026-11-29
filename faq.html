@@ -1340,6 +1340,12 @@ with it once, then pick it as the kernel:</p>
 </code></pre></div>
 <p><code>n_spots_scored</code> in the result must equal your number of spots. A smaller number means that
 some barcodes did not match.</p>
+<p>To list these labels in the summary table next to the ten methods, save them as a run folder
+under the results folder: <code>kdb_results/MyTool/D3_151509_5k_cpu/cluster_results.csv</code> with the
+columns <code>spot_id,cluster</code>, and beside it a <code>run_info.json</code> with four fields:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MyTool"</span><span class="p">,</span><span class="w"> </span><span class="nt">"dataset"</span><span class="p">:</span><span class="w"> </span><span class="s2">"D3_151509_5k"</span><span class="p">,</span><span class="w"> </span><span class="nt">"h5ad"</span><span class="p">:</span><span class="w"> </span><span class="s2">"data/D3_151509_5k.h5ad"</span><span class="p">,</span><span class="w"> </span><span class="nt">"success"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}</span>
+</code></pre></div>
+<p>A relative <code>h5ad</code> path is read from the folder you work in.</p>
 <h2 id="can-i-add-a-method">Can I add a method?<a class="headerlink" href="#can-i-add-a-method" title="Permanent link">&para;</a></h2>
 <p>Yes, as a script and one entry in the package. <a href="contributing.html#add-a-method">Contributing</a>
 says what the script receives and must write.</p>

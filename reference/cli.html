@@ -982,6 +982,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#kdomainbench-install" class="md-nav__link">
+    <span class="md-ellipsis">
+      kdomainbench install
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#kdomainbench-check" class="md-nav__link">
     <span class="md-ellipsis">
       kdomainbench check
@@ -1200,6 +1209,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#kdomainbench-install" class="md-nav__link">
+    <span class="md-ellipsis">
+      kdomainbench install
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#kdomainbench-check" class="md-nav__link">
     <span class="md-ellipsis">
       kdomainbench check
@@ -1268,6 +1286,11 @@ the package, in <code>kdb_py</code>.</p>
 <td><a href="methods.html#kdomainbench.list_methods"><code>kdb.list_methods</code></a></td>
 </tr>
 <tr>
+<td><a href="#kdomainbench-install"><code>kdomainbench install</code></a></td>
+<td>Create the conda environments and install the R packages.</td>
+<td></td>
+</tr>
+<tr>
 <td><a href="#kdomainbench-check"><code>kdomainbench check</code></a></td>
 <td>Start each environment once and print its key packages.</td>
 <td></td>
@@ -1325,8 +1348,32 @@ or <code>FAILED</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>kdomainbench methods
 </code></pre></div>
 <p>Prints one line per method (<a href="../tutorials/discover.html#list-the-methods">Discover methods</a>).</p>
+<h2 id="kdomainbench-install">kdomainbench install<a class="headerlink" href="#kdomainbench-install" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>kdomainbench install [py] [spatialde] [r] [metrics]
+</code></pre></div>
+<p>Creates the conda environments and installs the R packages, from the environment files and the
+R script that come with the package (<a href="../installation.html#step-2-create-the-environments">Installation</a>).
+It needs conda or mamba for the environments and <code>Rscript</code> for the R packages.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>part</code></td>
+<td>One or more of <code>py</code> (the conda environment <code>kdb_py</code>), <code>spatialde</code> (<code>kdb_spatialde</code>), <code>r</code> (the R packages of the methods) and <code>metrics</code> (the R packages of the metric code). Default: <code>py spatialde r</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>An environment that is there already is left as it is. With <code>KDB_ENVS_DIR</code> set, the
+environments are created in that folder, and with <code>KDB_R_LIB</code> set, the R packages go to that
+library (<a href="setup.html#environment-variables">Environment variables</a>). Keep both variables set
+afterwards.</p>
 <h2 id="kdomainbench-check">kdomainbench check<a class="headerlink" href="#kdomainbench-check" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>kdomainbench check [--gpu] [--gpu-id N] [--metrics]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>kdomainbench check [--gpu] [--gpu-id N] [--metrics]
 </code></pre></div>
 <p>Starts each environment once, prints its key packages, looks for every R package the method
 scripts load and reads a small <code>.h5ad</code> file from R (<a href="../installation.html#step-3-verify-the-install">Installation</a>).</p>
@@ -1353,7 +1400,7 @@ scripts load and reads a small <code>.h5ad</code> file from R (<a href="../insta
 </tbody>
 </table>
 <h2 id="kdomainbench-run">kdomainbench run<a class="headerlink" href="#kdomainbench-run" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>kdomainbench run -m METHOD [METHOD ...] -i FILE [-k KMAX] [-d {cpu,gpu}] [--gpu-id N] [-o DIR]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kdomainbench run -m METHOD [METHOD ...] -i FILE [-k KMAX] [-d {cpu,gpu}] [--gpu-id N] [-o DIR]
 </code></pre></div>
 <p>Runs the methods one after another, as <a href="run.html#kdomainbench.run_all"><code>kdb.run_all</code></a> does.</p>
 <table>
@@ -1390,10 +1437,10 @@ scripts load and reads a small <code>.h5ad</code> file from R (<a href="../insta
 </tr>
 </tbody>
 </table>
-<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span>SpaGCN<span class="w"> </span>DR.SC<span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-k<span class="w"> </span><span class="m">30</span>
+<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span>SpaGCN<span class="w"> </span>DR.SC<span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-k<span class="w"> </span><span class="m">30</span>
 </code></pre></div>
 <h2 id="kdomainbench-metrics">kdomainbench metrics<a class="headerlink" href="#kdomainbench-metrics" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>kdomainbench metrics [--h5ad FILE] [--force] [root]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>kdomainbench metrics [--h5ad FILE] [--force] [root]
 </code></pre></div>
 <p>Prints the twelve metrics of the paper for every finished run under <code>root</code>, one row per run
 (<a href="../tutorials/evaluate.html#the-twelve-metrics-of-the-paper">Evaluate a run</a>). A run without
@@ -1422,7 +1469,7 @@ scripts load and reads a small <code>.h5ad</code> file from R (<a href="../insta
 </tbody>
 </table>
 <h2 id="kdomainbench-summarize">kdomainbench summarize<a class="headerlink" href="#kdomainbench-summarize" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>kdomainbench summarize [--h5ad FILE] [--reference-key COLUMN] [--csv FILE] [--plot FILE] [root]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>kdomainbench summarize [--h5ad FILE] [--reference-key COLUMN] [--csv FILE] [--plot FILE] [root]
 </code></pre></div>
 <p>Prints the main columns of the summary table of every run under <code>root</code>, why runs could not be
 scored, and the <code>k_accuracy</code> table (<a href="../tutorials/evaluate.html#score-many-runs">Evaluate a run</a>).</p>
@@ -1456,7 +1503,7 @@ scored, and the <code>k_accuracy</code> table (<a href="../tutorials/evaluate.ht
 </tr>
 </tbody>
 </table>
-<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>kdomainbench<span class="w"> </span>summarize<span class="w"> </span>--csv<span class="w"> </span>summary.csv<span class="w"> </span>--plot<span class="w"> </span>k.png
+<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>kdomainbench<span class="w"> </span>summarize<span class="w"> </span>--csv<span class="w"> </span>summary.csv<span class="w"> </span>--plot<span class="w"> </span>k.png
 </code></pre></div>
 
 

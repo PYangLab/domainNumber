@@ -795,6 +795,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#runs-are-not-scored-or-only-some-of-their-spots" class="md-nav__link">
+    <span class="md-ellipsis">
+      Runs are not scored, or only some of their spots
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-file-has-no-annotation" class="md-nav__link">
     <span class="md-ellipsis">
       The file has no annotation
@@ -1281,6 +1290,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#runs-are-not-scored-or-only-some-of-their-spots" class="md-nav__link">
+    <span class="md-ellipsis">
+      Runs are not scored, or only some of their spots
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-file-has-no-annotation" class="md-nav__link">
     <span class="md-ellipsis">
       The file has no annotation
@@ -1368,7 +1386,7 @@ output in <code>run.log</code> in its run folder, and a failed metric call in <c
 <p>The method itself stopped. The message ends with the last 20 lines of its log, which usually
 name the cause. For a missing package, run <code>kdomainbench check</code>.</p>
 <h2 id="an-environment-is-not-found">An environment is not found<a class="headerlink" href="#an-environment-is-not-found" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>FileNotFoundError: conda env 'kdb_py' not found: create it with 'bash envs/install_envs.sh' ...
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>FileNotFoundError: conda env 'kdb_py' not found: create it with 'kdomainbench install py' ...
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>FileNotFoundError: Rscript not found: install R 4.4 or later, or load it ...
 </code></pre></div>
 <p>Create the environment (<a href="../installation.html#step-2-create-the-environments">Installation</a>), or
@@ -1384,18 +1402,25 @@ environment's <code>python</code> (or <code>Rscript</code> for <code>KDB_RSCRIPT
 </code></pre></div>
 <p>The labels and the annotation use different spot barcodes, for example with and without the
 <code>-1</code> suffix. Both must be indexed by the <code>obs_names</code> of the input file.</p>
+<h2 id="runs-are-not-scored-or-only-some-of-their-spots">Runs are not scored, or only some of their spots<a class="headerlink" href="#runs-are-not-scored-or-only-some-of-their-spots" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>UserWarning: successful runs without a score: 2 (the score_error column says why). The first: input file not found: ...
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>UserWarning: 1287 of 4786 labels belong to no spot of the input file and are not scored: ...
+</code></pre></div>
+<p>The first: the runs were made on another machine, or the input file was moved. Name the file
+as it is here with <code>h5ad=</code> (<code>--h5ad</code> on the command line). The second: some labels and the
+file do not use the same spot barcodes, for example with and without the <code>-1</code> suffix.</p>
 <h2 id="the-file-has-no-annotation">The file has no annotation<a class="headerlink" href="#the-file-has-no-annotation" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>KeyError: no reference annotation: obs has no column 'clusters' (its columns: ...)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>KeyError: no reference annotation: obs has no column 'clusters' (its columns: ...)
 </code></pre></div>
 <p>The input file has no <code>obs["clusters"]</code>. Add the annotation
 (<a href="own_data.html#4-if-you-have-an-annotation">Your own data</a>), or name the column that holds it
 with <code>reference_key=</code> (<code>--reference-key</code> on the command line).</p>
 <h2 id="bnpspace-and-kmax">BNPSpace and <code>kmax</code><a class="headerlink" href="#bnpspace-and-kmax" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ValueError: BNPSpace accepts kmax up to 30
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>ValueError: BNPSpace accepts kmax up to 30
 </code></pre></div>
 <p>BNPSpace's own code allows at most 30 domains. Run it with <code>kmax=30</code> (<code>-k 30</code>) or less.</p>
 <h2 id="the-stack-limit">The stack limit<a class="headerlink" href="#the-stack-limit" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>[kdomainbench] could not raise the stack limit ...
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>[kdomainbench] could not raise the stack limit ...
 </code></pre></div>
 <p>PRECAST and iSC.MEB need more stack memory than most systems allow by default, and
 kDomainBench raises the limit for them (<code>ulimit -s unlimited</code>). This line in their log means
@@ -1411,8 +1436,8 @@ from source. That needs a C++ compiler and <code>cmake</code> on <code>PATH</cod
 <h2 id="precast-uses-too-many-cores">PRECAST uses too many cores<a class="headerlink" href="#precast-uses-too-many-cores" title="Permanent link">&para;</a></h2>
 <p>It forks workers. <code>PRECAST_CORES</code> caps them (default 4).</p>
 <h2 id="the-twelve-metrics-fail">The twelve metrics fail<a class="headerlink" href="#the-twelve-metrics-fail" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>MetricsFailed: metrics.R failed (exit 1), see &lt;run folder&gt;/metric.log
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>MetricsFailed: no value for SCS (PASTE's code returns no SCS with pandas 3 or later in kdb_py), see &lt;run folder&gt;/metric.log
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>MetricsFailed: metrics.R failed (exit 1), see &lt;run folder&gt;/metric.log
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>MetricsFailed: no value for SCS (PASTE's code returns no SCS with pandas 3 or later in kdb_py), see &lt;run folder&gt;/metric.log
 </code></pre></div>
 <p>The first is most often a missing R package: install them as in
 <a href="../installation.html#the-metric-packages">The metric packages</a> and run

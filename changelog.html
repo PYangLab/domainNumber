@@ -1268,7 +1268,7 @@
 <ul>
 <li><code>kdb.metrics</code> and <code>kdomainbench metrics</code>: the twelve metrics of the paper, computed by the
   paper's own <code>metrics.R</code> and <code>scs.py</code>. <code>kdomainbench check --metrics</code> tests them, and
-  <code>Rscript envs/install_r_packages.R --metrics</code> installs their R packages.</li>
+  <code>kdomainbench install metrics</code> installs their R packages.</li>
 <li>A run folder records the package version and the settings that change a method
   (<code>run_info.json</code> fields <code>kdomainbench</code> and <code>env</code>), and the packages of the method's
   environment (<code>packages.txt</code>).</li>
@@ -1278,7 +1278,12 @@
   be repeated. <code>summarize --reference-key</code> scores against another <code>obs</code> column.</li>
 <li><code>kdb.pl.plot_metrics</code>: the metrics of every run as a matrix of bars, laid out as Fig. 2f of
   the paper.</li>
+<li><code>kdomainbench install</code>: creates the conda environments and installs the R packages from files
+  that now come with the package (<code>src/kdomainbench/envs/</code>). <code>KDB_ENVS_DIR</code> and <code>KDB_R_LIB</code> say
+  where. <code>kdb.example_data()</code> downloads the example file.</li>
 <li><code>kdomainbench --version</code>.</li>
+<li><code>run_info.json</code> records <code>OMP_NUM_THREADS</code>, and Run on a cluster says how to keep CellCharter,
+  DeepST and SpaGCN to the cores of a job.</li>
 <li><code>kdb.evaluate</code>, <code>kdb.reference_annotation</code> and the plots accept an AnnData object for the
   input file and a run folder for the labels. <code>kdb.evaluate</code> also compares two runs.</li>
 <li><code>kdomainbench check</code> looks for every R package the method scripts load and reads an <code>.h5ad</code>
@@ -1286,6 +1291,15 @@
 <li>Pages: the how-to guides Your own data, Run on a cluster and Troubleshooting, the Command
   line reference, FAQ, Citation, Contributing and Changelog.</li>
 <li><code>CONTRIBUTING.md</code>, and a GitHub Actions workflow that runs the tests and builds the site.</li>
+<li><code>kdb.evaluate</code> and <code>kdb.load_results</code> warn when labels of a run belong to no spot of the input
+  file, and <code>kdb.load_results</code> warns when successful runs could not be scored. A file without
+  an annotation gives no warning.</li>
+<li>A run's <code>cluster_results.csv</code> read with <code>pd.read_csv</code> is accepted as the labels of a run.
+  Barcodes that look like numbers need <code>dtype=str</code> there.</li>
+<li>A run folder made by hand needs only <code>method</code>, <code>dataset</code>, <code>h5ad</code> and <code>"success": true</code> in its
+  <code>run_info.json</code> to be listed and scored.</li>
+<li><code>kdb.evaluate(clusters, h5ad, reference_key=...)</code> scores against another <code>obs</code> column.</li>
+<li>The messages about a missing environment give the address of the installation page.</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
@@ -1300,7 +1314,8 @@
   the reference k, as Fig. 2b of the paper. Runs of several datasets are drawn as k errors.
   Breaking: <code>k_reference</code> takes one number, not a list.</li>
 <li><code>gpu_id</code> defaults to the GPUs a scheduler names in <code>CUDA_VISIBLE_DEVICES</code>, else GPU 0.</li>
-<li><code>kmax</code> is checked before any method starts: at least 2, and at most 30 for BNPSpace.</li>
+<li><code>kmax</code> is checked before any method starts: at least 2 for every method, also for DeepST and
+  SpaGCN, which do not use it, and at most 30 for BNPSpace.</li>
 <li>A run that is stopped or fails stays on record with <code>"success": false</code>, and labels or
   metrics of an earlier run in the same folder are deleted first.</li>
 <li><code>load_results</code> raises <code>FileNotFoundError</code> for a folder that does not exist and always returns
@@ -1319,6 +1334,30 @@
   table without the columns of <code>load_results</code>.</li>
 <li><code>kdb.pl.plot_spatial_grid</code> titles each map <code>&lt;method&gt; (k = n)</code>.</li>
 <li><code>drsc.R</code> no longer reads <code>obs["clusters"]</code>, so it runs on files without an annotation.</li>
+<li>Breaking: <code>envs/install_r_packages.R</code>, <code>envs/kdb_py.yml</code> and <code>envs/kdb_spatialde.yml</code> moved to
+  <code>src/kdomainbench/envs/</code>. Use <code>kdomainbench install r</code> in place of
+  <code>Rscript envs/install_r_packages.R</code>.</li>
+<li><code>KDB_ENVS_DIR</code> is also read when a method starts: the environments are looked for in that
+  folder first.</li>
+<li>An interpreter or an R library named by a relative path (<code>KDB_PY_PYTHON</code>, <code>KDB_R_LIB</code>,
+  <code>kdb.set_env</code>) is counted from the folder you work in, not from the run folder.</li>
+<li><code>load_results(h5ad=)</code> checks the files it is given before it reads any run: a folder or a
+  file that is not <code>.h5ad</code> raises at once. Messages about an input file give its full path.</li>
+<li>The dependencies have lower bounds: numpy 1.23, pandas 1.5, matplotlib 3.6, scikit-learn 1.2,
+  anndata 0.9. The tests pass on these versions with Python 3.10.</li>
+<li>The license is stated as GPL-3.0-only AND MIT in the package metadata. MIT is the license of
+  the BNPSpace code in <code>methods/bnpspace_R/</code>.</li>
+<li><code>envs/install_envs.sh</code> and <code>kdomainbench install</code> keep the packages of <code>~/.local</code> and
+  <code>PYTHONPATH</code> out of sight while the environments are created.</li>
+<li>The R package installer stops at once when R is older than the packages need, installs the
+  CRAN and <abbr title="The repository of R packages for genomics.">Bioconductor</abbr> packages in one pass, and builds up to four packages at a time.</li>
+<li>iSC.MEB is no longer on CRAN. The installer takes its release 1.0 from its authors' GitHub
+  repository, at a fixed commit. SC.MEB 1.1 is built as C++14, which the current RcppArmadillo
+  needs.</li>
+<li>An AnnData object where only a file will do (<code>kdb.run</code>, <code>kdb.run_all</code>, <code>load_results(h5ad=)</code>)
+  raises a <code>TypeError</code> that says to save it first.</li>
+<li><code>kdb.run_all</code> prints the last lines of a failed method's log once, not twice.</li>
+<li><code>dir(kdb)</code> lists the public names only.</li>
 <li>Python 3.10 or later.</li>
 </ul>
 <h3 id="removed">Removed<a class="headerlink" href="#removed" title="Permanent link">&para;</a></h3>
