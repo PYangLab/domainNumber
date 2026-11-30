@@ -26,9 +26,10 @@ samples of one study.
 
 ## Can I use Jupyter?
 
-Yes, with `kdb_py` as the kernel. `kdb_py` has no Jupyter server, so use the Jupyter of the
-Linux machine where the methods run (JupyterLab, JupyterHub or Open OnDemand). Register `kdb_py`
-with it once, then pick it as the kernel:
+Yes, with the Python that has `kdomainbench` as the kernel. After an install
+[from the repository](installation.md#step-1-install-the-package) that is `kdb_py`. `kdb_py` has
+no Jupyter server, so use the Jupyter of the Linux machine where the methods run (JupyterLab,
+JupyterHub or Open OnDemand). Register `kdb_py` with it once, then pick it as the kernel:
 
 ```bash title="terminal"
 conda run -n kdb_py python -m ipykernel install --user --name kdb_py

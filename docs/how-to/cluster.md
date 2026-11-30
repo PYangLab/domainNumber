@@ -6,7 +6,8 @@ method as its own batch job. The examples use Slurm.
 ## 1. Install where there is internet
 
 Create the environments in a project folder, which usually has more space than your home
-folder:
+folder. In a clone of the repository
+([From the repository](../installation.md#step-1-install-the-package)):
 
 ```bash title="terminal"
 module load R                                    # if R comes as a module

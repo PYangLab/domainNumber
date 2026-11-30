@@ -33,15 +33,12 @@ The methods run on Linux (x86-64) and need conda or mamba, R ≥ 4.4, a C++ comp
 and `git`:
 
 ```bash
-git clone https://github.com/PYangLab/domainNumber.git && cd domainNumber
-bash envs/install_envs.sh                 # the two Python environments, with kdomainbench in kdb_py
-conda activate kdb_py
-kdomainbench install r                    # the R packages, into your R
+pip install kdomainbench                  # into a Python 3.10 or later
+kdomainbench install                      # the two conda environments, and the R packages into your R
 kdomainbench check                        # checks that every environment starts
 ```
 
-To score and plot finished runs on macOS or Windows, `pip install -e .` in the cloned folder,
-with Python 3.10 or later, is enough. [Installation](https://pyanglab.github.io/domainNumber/installation.html) has the details.
+To score and plot finished runs on macOS or Windows, `pip install kdomainbench` is enough. [Installation](https://pyanglab.github.io/domainNumber/installation.html) has the details.
 
 ## Layout
 

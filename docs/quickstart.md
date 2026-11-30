@@ -5,8 +5,8 @@ method. It needs Linux and the environments from [Installation](installation.md)
 is sample 151509 ([Example data](installation.md#example-data)). [Key terms](#key-terms) at the
 end of this page explains the words used on this site.
 
-Run the code from the cloned repository folder, in Python or in Jupyter
-([FAQ](faq.md#can-i-use-jupyter)), with the `kdb_py` environment active.
+Run the code in Python or in Jupyter ([FAQ](faq.md#can-i-use-jupyter)), in the Python that has
+`kdomainbench`.
 
 ```python
 import kdomainbench as kdb
@@ -16,7 +16,7 @@ kdb.list_methods()                  # ['PRECAST', 'SC.MEB', ..., 'SpaGCN', 'Spat
 kdb.list_methods(gpu_only=True)     # ['CellCharter', 'DeepST', 'SpatialDE2']
 
 # 2. the example data: DLPFC sample 151509, reference k = 7
-h5ad = "data/D3_151509_5k.h5ad"
+h5ad = kdb.example_data()           # data/D3_151509_5k.h5ad, downloaded once
 
 # 3. run a method
 clusters = kdb.run("SpaGCN", h5ad)

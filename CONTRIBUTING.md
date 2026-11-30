@@ -40,7 +40,8 @@ Two more checks need more than a laptop:
   with the environments and takes about an hour. It checks that each example runs, not that
   it prints the output the page shows.
 
-Add a line to `CHANGELOG.md`, under "Unreleased", for every change a user notices.
+Add a line to `CHANGELOG.md`, under an "Unreleased" heading at the top, for every change a user
+notices.
 
 ## Rules of the repository
 
