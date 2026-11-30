@@ -1237,7 +1237,8 @@
 method as its own batch job. The examples use Slurm.</p>
 <h2 id="1-install-where-there-is-internet">1. Install where there is internet<a class="headerlink" href="#1-install-where-there-is-internet" title="Permanent link">&para;</a></h2>
 <p>Create the environments in a project folder, which usually has more space than your home
-folder:</p>
+folder. In a clone of the repository
+(<a href="../installation.html#step-1-install-the-package">From the repository</a>):</p>
 <div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>module<span class="w"> </span>load<span class="w"> </span>R<span class="w">                                    </span><span class="c1"># if R comes as a module</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">KDB_ENVS_DIR</span><span class="o">=</span>/project/envs<span class="w"> </span>bash<span class="w"> </span>envs/install_envs.sh
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>/project/envs/kdb_py/bin/kdomainbench<span class="w"> </span>install<span class="w"> </span>r<span class="w">  </span><span class="c1"># the R packages, into your R</span>

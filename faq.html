@@ -1321,9 +1321,10 @@ their estimates.</p>
 and the spot coordinates of a 10x Visium sample. The results on this site are from human brain
 samples of one study.</p>
 <h2 id="can-i-use-jupyter">Can I use Jupyter?<a class="headerlink" href="#can-i-use-jupyter" title="Permanent link">&para;</a></h2>
-<p>Yes, with <code>kdb_py</code> as the kernel. <code>kdb_py</code> has no Jupyter server, so use the Jupyter of the
-Linux machine where the methods run (JupyterLab, JupyterHub or Open OnDemand). Register <code>kdb_py</code>
-with it once, then pick it as the kernel:</p>
+<p>Yes, with the Python that has <code>kdomainbench</code> as the kernel. After an install
+<a href="installation.html#step-1-install-the-package">from the repository</a> that is <code>kdb_py</code>. <code>kdb_py</code> has
+no Jupyter server, so use the Jupyter of the Linux machine where the methods run (JupyterLab,
+JupyterHub or Open OnDemand). Register <code>kdb_py</code> with it once, then pick it as the kernel:</p>
 <div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>conda<span class="w"> </span>run<span class="w"> </span>-n<span class="w"> </span>kdb_py<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>ipykernel<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>--name<span class="w"> </span>kdb_py
 </code></pre></div>
 <p>For environments made with <code>KDB_ENVS_DIR</code>, name <code>kdb_py</code> by its path:

@@ -1219,8 +1219,8 @@
 method. It needs Linux and the environments from <a href="installation.html">Installation</a>. The example
 is sample 151509 (<a href="installation.html#example-data">Example data</a>). <a href="#key-terms">Key terms</a> at the
 end of this page explains the words used on this site.</p>
-<p>Run the code from the cloned repository folder, in Python or in Jupyter
-(<a href="faq.html#can-i-use-jupyter">FAQ</a>), with the <code>kdb_py</code> environment active.</p>
+<p>Run the code in Python or in Jupyter (<a href="faq.html#can-i-use-jupyter">FAQ</a>), in the Python that has
+<code>kdomainbench</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">kdomainbench</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kdb</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># 1. the methods, and which can use a GPU</span>
@@ -1228,7 +1228,7 @@ end of this page explains the words used on this site.</p>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">kdb</span><span class="o">.</span><span class="n">list_methods</span><span class="p">(</span><span class="n">gpu_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>     <span class="c1"># ['CellCharter', 'DeepST', 'SpatialDE2']</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1"># 2. the example data: DLPFC sample 151509, reference k = 7</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">h5ad</span> <span class="o">=</span> <span class="s2">"data/D3_151509_5k.h5ad"</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">h5ad</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">example_data</span><span class="p">()</span>           <span class="c1"># data/D3_151509_5k.h5ad, downloaded once</span>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="c1"># 3. run a method</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="n">clusters</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"SpaGCN"</span><span class="p">,</span> <span class="n">h5ad</span><span class="p">)</span>
