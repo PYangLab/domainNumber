@@ -3,7 +3,13 @@
 Changes that users of kdomainbench notice, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 0.1.0 (2026-11-30)
+
+First release on PyPI: ten methods behind `kdb.run`, `kdb.run_all` and `kdomainbench run`, scoring
+with `kdb.evaluate`, `kdb.load_results` and `kdb.k_accuracy`, the twelve metrics of the paper in
+`kdb.metrics`, and the plots in `kdb.pl`.
+
+The entries below are the changes since the GitHub version of 2 November 2026.
 
 ### Added
 
@@ -105,8 +111,3 @@ Changes that users of kdomainbench notice, newest first. The format follows
 
 - The `docs` extra of `pyproject.toml`. Use `docs/requirements.txt`.
 - cowplot from `envs/install_r_packages.R`: no method script loads it.
-
-## 0.1.0 (2026-11-02)
-
-First version: ten methods behind `kdb.run`, `kdb.run_all` and `kdomainbench run`, scoring with
-`kdb.evaluate`, `kdb.load_results` and `kdb.k_accuracy`, and the plots in `kdb.pl`.

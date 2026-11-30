@@ -1,6 +1,6 @@
 # Installation
 
-`kdomainbench` is a Python package, installed into the `kdb_py` conda environment. The ten
+`kdomainbench` is a Python package on [PyPI](https://pypi.org/project/kdomainbench/). The ten
 methods run in three environments: two conda environments for the Python methods and your own
 R for the R methods. kDomainBench starts each method in the right one.
 
@@ -15,31 +15,42 @@ R for the R methods. kDomainBench starts each method in the right one.
 
 !!! note "macOS and Windows"
     The methods run on Linux only. Scoring and plotting finished runs works on any system with
-    Python 3.10 or later. In the cloned folder:
+    Python 3.10 or later, and needs only the package:
 
     ```bash
-    python3 -m venv .venv && .venv/bin/pip install --upgrade pip && .venv/bin/pip install -e .
+    pip install kdomainbench
     ```
 
 !!! tip "Summary"
     ```bash
-    git clone https://github.com/PYangLab/domainNumber.git && cd domainNumber
-    bash envs/install_envs.sh                 # the two Python environments
-    conda activate kdb_py
-    kdomainbench install r                    # the R packages, into your R
+    pip install kdomainbench                  # into a Python 3.10 or later
+    kdomainbench install                      # the two conda environments, and the R packages into your R
     kdomainbench check                        # checks that every environment starts
     ```
 
-## Step 1: Get the code
+## Step 1: Install the package
 
 ```bash title="terminal"
-git clone https://github.com/PYangLab/domainNumber.git
-cd domainNumber
+pip install kdomainbench
 ```
 
-The repository holds the package (`src/kdomainbench/`), one script per method
-(`src/kdomainbench/methods/`), the environment files (`src/kdomainbench/envs/`) and the example file
-(`data/`, see [Example data](#example-data)).
+Any Python 3.10 or later will do, for example a conda environment of your own. The package
+brings one script per method, the two environment files and the installer of the R packages.
+
+??? note "From the repository"
+    The repository holds the same package (`src/kdomainbench/`) and the example file (`data/`).
+    Its script creates the two conda environments of step 2 and installs `kdomainbench` into
+    `kdb_py`, so that one environment holds the package and three of the methods:
+
+    ```bash title="terminal"
+    git clone https://github.com/PYangLab/domainNumber.git && cd domainNumber
+    bash envs/install_envs.sh
+    conda activate kdb_py
+    ```
+
+    `KDB_ENVS_DIR=/project/envs bash envs/install_envs.sh` creates them in that folder instead
+    of conda's default one. Activate `kdb_py` then by its path:
+    `conda activate /project/envs/kdb_py`. Continue with [R](#r) in step 2.
 
 ## Step 2: Create the environments
 
@@ -47,27 +58,25 @@ Which method runs where:
 
 | Environment | Methods | Main contents |
 |---|---|---|
-| `kdb_py` | CellCharter, DeepST, SpaGCN (and `kdomainbench` itself) | Python 3.12.8, torch 2.5.1 + CUDA 12.4, torch_geometric 2.8.1, scanpy 1.10.3, scvi-tools 1.4.1, cellcharter 0.3.7, deepstkit 2.0.3, SpaGCN 1.2.7, squidpy 1.8.3 |
+| `kdb_py` | CellCharter, DeepST, SpaGCN | Python 3.12.8, torch 2.5.1 + CUDA 12.4, torch_geometric 2.8.1, scanpy 1.10.3, scvi-tools 1.4.1, cellcharter 0.3.7, deepstkit 2.0.3, SpaGCN 1.2.7, squidpy 1.8.3 |
 | `kdb_spatialde` | SpatialDE2 | Python 3.10, tensorflow[and-cuda] 2.15.1, tensorflow-probability 0.23.0, gpflow 2.9.2, numpy 1.26.4, SpatialDE 2.0.0 |
 | your R | PRECAST, SC.MEB, BayesSpace, BNPSpace, DR.SC, iSC.MEB | R ≥ 4.4 with the packages below |
 
 ### The Python environments
 
 ```bash title="terminal"
-bash envs/install_envs.sh
+kdomainbench install py spatialde
 ```
 
 This creates the conda environments `kdb_py` and `kdb_spatialde`, with the package versions
-fixed in their environment files, and installs the `kdomainbench` package into `kdb_py`. The
-same environments run on machines with and without a GPU.
+fixed in their environment files. The same environments run on machines with and without a
+GPU. An environment that is there already is left as it is.
 
-`KDB_ENVS_DIR=/project/envs bash envs/install_envs.sh` creates them in that folder instead of
-conda's default one. Activate `kdb_py` then by its path: `conda activate /project/envs/kdb_py`.
+The two environments hold the methods. Keep working in the Python of step 1, which has
+`kdomainbench`.
 
-With `kdomainbench` already in a Python of your own (`pip install .` in the cloned folder),
-`kdomainbench install py spatialde` creates the same two environments from the same files.
-On that route `kdb_py` holds the methods only, so keep working in your own Python. When
-`KDB_ENVS_DIR` named a folder for them, keep it set: it is where the environments are looked for.
+With `KDB_ENVS_DIR=/project/envs` set, the environments are created in that folder instead of
+conda's default one. Keep the variable set afterwards: it is where they are looked for.
 
 ### R
 
@@ -75,7 +84,6 @@ The R methods use the R you already have (R ≥ 4.4, with Bioconductor 3.19 or l
 Install the packages the methods need:
 
 ```bash title="terminal"
-conda activate kdb_py
 kdomainbench install r
 ```
 
@@ -128,7 +136,6 @@ them depends on your R:
 ## Step 3: Verify the install
 
 ```bash title="terminal"
-conda activate kdb_py
 python -c "import kdomainbench as kdb; print(kdb.__version__)"    # the package version
 kdomainbench check
 ```
@@ -166,11 +173,11 @@ The tutorials use the DLPFC Visium sample **151509** from the spatialLIBD study
 annotation of six cortical layers (Layer1–Layer6) and white matter (WM). This is the reference
 annotation. It has 7 domains, so the reference domain number is **k = 7**.
 
-The file comes with the code as `data/D3_151509_5k.h5ad` (14 MB): `D3` is the number of the
+The file is `data/D3_151509_5k.h5ad` (14 MB), and `kdb.example_data()` downloads it: `D3` is the number of the
 dataset in the benchmark, and `5k` its rounded number of spots. It is the benchmark's copy of
 the sample, filtered beforehand. It holds 4,786 spots and the 10,486 genes that had at least
 100 UMIs when the file was built (`var["n_counts"]`). The script that built it is not in this
-repository. Outside a cloned folder, `kdb.example_data()` downloads the file to `data/`.
+repository. A cloned folder already has the file.
 
 ??? note "What the file contains"
     * `X`: raw UMI counts

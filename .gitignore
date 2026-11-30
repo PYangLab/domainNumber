@@ -1,5 +1,7 @@
 # build / cache
 site/
+/build/
+/dist/
 __pycache__/
 *.egg-info/
 .pytest_cache/
