@@ -1270,7 +1270,7 @@
 
 <h1 id="command-line">Command line<a class="headerlink" href="#command-line" title="Permanent link">&para;</a></h1>
 <p>The <code>kdomainbench</code> command does from the shell what the Python API does. It is installed with
-the package, in <code>kdb_py</code>.</p>
+the package.</p>
 <table>
 <thead>
 <tr>
@@ -1353,7 +1353,8 @@ or <code>FAILED</code>.</p>
 </code></pre></div>
 <p>Creates the conda environments and installs the R packages, from the environment files and the
 R script that come with the package (<a href="../installation.html#step-2-create-the-environments">Installation</a>).
-It needs conda or mamba for the environments and <code>Rscript</code> for the R packages.</p>
+It needs conda or mamba for the environments and <code>Rscript</code> for the R packages, and runs on
+Linux (x86-64) only.</p>
 <table>
 <thead>
 <tr>
@@ -1413,7 +1414,7 @@ scripts load and reads a small <code>.h5ad</code> file from R (<a href="../insta
 <tbody>
 <tr>
 <td><code>-m</code>, <code>--method</code></td>
-<td>Method names as <code>kdomainbench methods</code> prints them (case-insensitive), or <code>all</code> for all ten.</td>
+<td>Method names as <code>kdomainbench methods</code> prints them (case, dots, dashes and underscores do not count), or <code>all</code> for all ten.</td>
 </tr>
 <tr>
 <td><code>-i</code>, <code>--input</code></td>
@@ -1445,7 +1446,8 @@ scripts load and reads a small <code>.h5ad</code> file from R (<a href="../insta
 <p>Prints the twelve metrics of the paper for every finished run under <code>root</code>, one row per run
 (<a href="../tutorials/evaluate.html#the-twelve-metrics-of-the-paper">Evaluate a run</a>). A run without
 <code>metric.csv</code> is computed first, which needs the metric packages
-(<a href="../installation.html#the-metric-packages">Installation</a>) and the annotation in <code>obs["clusters"]</code>.</p>
+(<a href="../installation.html#the-metric-packages">Installation</a>) and the annotation in <code>obs["clusters"]</code>.
+<code>kdomainbench summarize --csv</code> saves the metrics with the other columns of the runs.</p>
 <table>
 <thead>
 <tr>
@@ -1471,8 +1473,9 @@ scripts load and reads a small <code>.h5ad</code> file from R (<a href="../insta
 <h2 id="kdomainbench-summarize">kdomainbench summarize<a class="headerlink" href="#kdomainbench-summarize" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>kdomainbench summarize [--h5ad FILE] [--reference-key COLUMN] [--csv FILE] [--plot FILE] [root]
 </code></pre></div>
-<p>Prints the main columns of the summary table of every run under <code>root</code>, why runs could not be
-scored, and the <code>k_accuracy</code> table (<a href="../tutorials/evaluate.html#score-many-runs">Evaluate a run</a>).</p>
+<p>Prints the main columns of the summary table of every run under <code>root</code>, the failed runs, why
+runs could not be scored, and the <code>k_accuracy</code> table
+(<a href="../tutorials/evaluate.html#score-many-runs">Evaluate a run</a>).</p>
 <table>
 <thead>
 <tr>

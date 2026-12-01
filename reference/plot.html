@@ -1263,7 +1263,7 @@ These calls need only the <code>kdomainbench</code> package, not the method envi
 
 
 <a href="#kdomainbench.plotting.plot_k_estimates" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">plot_k_estimates</span><span class="p">(</span><span class="n">summary</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">k_reference</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">plot_k_estimates</span><span class="p">(</span><span class="n">summary</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">k_reference</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -1272,7 +1272,7 @@ These calls need only the <code>kdomainbench</code> package, not the method envi
 <p>One row per method and one dot per estimate, laid out as Fig. 2b and 2c of the paper. A
 dashed line marks the reference domain number. A dot is blue when the method returned
 fewer domains than the reference, green when it returned as many, and red when it
-returned more. Methods are sorted by the median of their dots.</p>
+returned more.</p>
 
 
 <table>
@@ -1289,7 +1289,7 @@ returned more. Methods are sorted by the median of their dots.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>The table from <a class="autorefs autorefs-internal" title="            load_results" href="scores.html#kdomainbench.load_results">load_results</a>.</p>
+                <p>The table from <a class="autorefs autorefs-internal" title="            load_results" href="scores.html#kdomainbench.load_results">load_results</a>. Failed runs are left out.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -1305,7 +1305,7 @@ returned more. Methods are sorted by the median of their dots.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>Axes to draw on. Default: a new figure.</p>
+                <p>Axes to draw on. Default: a new figure. The legend is drawn to the right of the axes.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -1332,6 +1332,28 @@ returned more. Methods are sorted by the median of their dots.</p>
                   <span class="doc-param-annotation">
                     <b>TYPE:</b>
                       <code><span title="int">int</span></code>
+                  </span>
+                  <span class="doc-param-default">
+                    <b>DEFAULT:</b>
+                      <code>None</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>order</code>
+            </td>
+            <td class="doc-param-details">
+              <div class="doc-md-description">
+                <p>The methods to show, in this order, by their names in <code>summary</code>. Give the same list to
+every figure to keep one order. A method without a successful run keeps an empty row.
+Default: every method, sorted by the median of its estimates.</p>
+              </div>
+              <p>
+                  <span class="doc-param-annotation">
+                    <b>TYPE:</b>
+                      <code>list of str</code>
                   </span>
                   <span class="doc-param-default">
                     <b>DEFAULT:</b>
@@ -1449,7 +1471,7 @@ returned more. Methods are sorted by the median of their dots.</p>
 
 
 <a href="#kdomainbench.plotting.plot_metrics" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">plot_metrics</span><span class="p">(</span><span class="n">summary</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">plot_metrics</span><span class="p">(</span><span class="n">summary</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -1478,7 +1500,7 @@ arrow above a column says whether higher or lower is better.</p>
                 <p>The table from <a class="autorefs autorefs-internal" title="            load_results" href="scores.html#kdomainbench.load_results">load_results</a>. The columns of the twelve
 metrics are there for the runs scored with <a class="autorefs autorefs-internal" title="            metrics" href="scores.html#kdomainbench.metrics">metrics</a>. A method
 whose runs were not scored has <code>n/a</code> in the other columns, and a table without any
-scored run shows <code>ARI</code> and <code>NMI</code> only.</p>
+scored run shows <code>ARI</code> and <code>NMI</code> only. Failed runs are left out.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -1494,12 +1516,34 @@ scored run shows <code>ARI</code> and <code>NMI</code> only.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>Axes to draw on. Default: a new figure.</p>
+                <p>Axes to draw on, about 8 by 5 inches for ten methods. Default: a new figure.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
                     <b>TYPE:</b>
                       <code><span title="matplotlib.axes.Axes">Axes</span></code>
+                  </span>
+                  <span class="doc-param-default">
+                    <b>DEFAULT:</b>
+                      <code>None</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>order</code>
+            </td>
+            <td class="doc-param-details">
+              <div class="doc-md-description">
+                <p>The methods to show, in this order, by their names in <code>summary</code>. Give the same list to
+every figure to keep one order. A method without a successful run keeps an empty row.
+Default: every method, in the order of its first successful run in <code>summary</code>.</p>
+              </div>
+              <p>
+                  <span class="doc-param-annotation">
+                    <b>TYPE:</b>
+                      <code>list of str</code>
                   </span>
                   <span class="doc-param-default">
                     <b>DEFAULT:</b>
@@ -1594,7 +1638,6 @@ scored run shows <code>ARI</code> and <code>NMI</code> only.</p>
 <li>An axis runs from 0 to a round number above the highest value, and from below 0 when a
   value is negative. The axes of the paper's panel are set by hand and do not all start
   at 0.</li>
-<li>Methods are listed in the order of their first successful run in <code>summary</code>.</li>
 <li>Methods with the same value share the better rank. <code>n/a</code> marks a metric without a
   value, such as SCS of a run with one domain.</li>
 </ul>
@@ -1619,7 +1662,7 @@ scored run shows <code>ARI</code> and <code>NMI</code> only.</p>
 
 
 <a href="#kdomainbench.plotting.plot_runtime" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">plot_runtime</span><span class="p">(</span><span class="n">summary</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s1">'wall_time_s'</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">plot_runtime</span><span class="p">(</span><span class="n">summary</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s1">'wall_time_s'</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -1641,7 +1684,7 @@ scored run shows <code>ARI</code> and <code>NMI</code> only.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>The table from <a class="autorefs autorefs-internal" title="            load_results" href="scores.html#kdomainbench.load_results">load_results</a>.</p>
+                <p>The table from <a class="autorefs autorefs-internal" title="            load_results" href="scores.html#kdomainbench.load_results">load_results</a>. Failed runs are left out.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -1708,6 +1751,28 @@ numeric column of <code>summary</code>.</p>
                   <span class="doc-param-default">
                     <b>DEFAULT:</b>
                       <code>True</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>order</code>
+            </td>
+            <td class="doc-param-details">
+              <div class="doc-md-description">
+                <p>The methods to show, in this order, by their names in <code>summary</code>. Give the same list to
+every figure to keep one order. A method without a successful run keeps an empty row.
+Default: every method, sorted by its mean over the devices, the smallest first.</p>
+              </div>
+              <p>
+                  <span class="doc-param-annotation">
+                    <b>TYPE:</b>
+                      <code>list of str</code>
+                  </span>
+                  <span class="doc-param-default">
+                    <b>DEFAULT:</b>
+                      <code>None</code>
                   </span>
               </p>
             </td>
@@ -1793,14 +1858,14 @@ numeric column of <code>summary</code>.</p>
   <ul>
 <li>A bar is the mean over the runs of a method on one device (<code>device_used</code>). A method
   without GPU code has only a CPU bar, also for runs made with <code>device="gpu"</code>.</li>
-<li>Methods are sorted by their mean over the devices, the smallest first.</li>
 </ul>
 </details>
 
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">summary</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">load_results</span><span class="p">(</span><span class="s2">"kdb_results"</span><span class="p">)</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_runtime</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_runtime</span><span class="p">(</span><span class="n">summary</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s2">"peak_rss_mb"</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">ax</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_runtime</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">ax</span><span class="o">.</span><span class="n">figure</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"runtime.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s2">"tight"</span><span class="p">)</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">ax</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_runtime</span><span class="p">(</span><span class="n">summary</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s2">"peak_rss_mb"</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </code></pre></div>
 
 
@@ -2127,7 +2192,7 @@ finished runs: <code>{name: folder}</code>.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>Maps per row.</p>
+                <p>Maps per row, at least 1. Fewer runs than that fill one row.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -2261,7 +2326,8 @@ finished runs: <code>{name: folder}</code>.</p>
             </td>
             <td class="doc-raises-details">
               <div class="doc-md-description">
-                <p><code>results</code> is empty, or the labels of a run do not use the barcodes of the file.</p>
+                <p><code>results</code> is empty, or the labels of a run do not use the barcodes of the file. The
+message starts with the name of that run.</p>
               </div>
             </td>
           </tr>

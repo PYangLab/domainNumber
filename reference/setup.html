@@ -1497,6 +1497,16 @@ written.</p>
 <td>every core of the machine</td>
 </tr>
 <tr>
+<td><code>NUMBA_NUM_THREADS</code></td>
+<td>threads of SpaGCN's second thread pool. Set it together with <code>OMP_NUM_THREADS</code></td>
+<td>every core of the machine</td>
+</tr>
+<tr>
+<td><code>CONDA</code></td>
+<td>the conda or mamba program that <code>kdomainbench install</code> runs</td>
+<td><code>mamba</code>, else <code>conda</code>, on <code>PATH</code></td>
+</tr>
+<tr>
 <td><code>PRECAST_CORES</code></td>
 <td>worker processes of PRECAST</td>
 <td>4</td>
@@ -1515,8 +1525,8 @@ written.</p>
 </table>
 <p>Without the first three variables, the conda envs are looked for next to the environment
 <code>kdomainbench</code> runs in, then under <code>$CONDA_EXE</code>, <code>$MAMBA_EXE</code>, <code>$CONDA_PREFIX</code> and
-<code>~/anaconda3</code>, <code>~/miniconda3</code>, <code>~/mambaforge</code>, <code>~/miniforge3</code>, <code>~/.conda</code>. Environments created
-together by <code>envs/install_envs.sh</code> are therefore found without any setting.</p>
+<code>~/anaconda3</code>, <code>~/miniconda3</code>, <code>~/mambaforge</code>, <code>~/miniforge3</code>, <code>~/.conda</code>. Environments in
+conda's own folder are therefore found without any setting.</p>
 
 
 

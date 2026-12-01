@@ -1252,7 +1252,8 @@ a run replaces it.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>Method name, case-insensitive, from <a class="autorefs autorefs-internal" title="            list_methods" href="methods.html#kdomainbench.list_methods">list_methods</a>.</p>
+                <p>Method name from <a class="autorefs autorefs-internal" title="            list_methods" href="methods.html#kdomainbench.list_methods">list_methods</a>. Case, dots, dashes and
+underscores do not count.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -1493,7 +1494,7 @@ method does not accept.</p>
             </td>
             <td class="doc-warns-details">
               <div class="doc-md-description">
-                <p><code>device="gpu"</code> for a method without GPU code.</p>
+                <p><code>device="gpu"</code> for a method without GPU code, or <code>gpu_id</code> without <code>device="gpu"</code>.</p>
               </div>
             </td>
           </tr>
@@ -1630,7 +1631,7 @@ larger <code>kmax</code>, leave it out with <code>methods=</code>.</p>
             <td class="doc-param-details">
               <div class="doc-md-description">
                 <p>Methods to run. Default: all ten. Each one runs again, also when <code>out_root</code>
-already holds a run of it.</p>
+already holds a run of it. A method named twice runs once.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">

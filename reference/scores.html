@@ -1389,13 +1389,20 @@ a label are left out.</p>
             </td>
             <td class="doc-raises-details">
               <div class="doc-md-description">
-                <p>The file has no <code>cluster</code> column, or it is the input <code>.h5ad</code> file.</p>
+                <p>The file has no <code>cluster</code> column or no column of barcodes, or it is the input
+<code>.h5ad</code> file.</p>
               </div>
             </td>
           </tr>
       </tbody>
     </table>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The barcodes are read from the column <code>spot_id</code>, or <code>cell_id</code>, wherever it stands, and
+else from the first column that is not <code>cluster</code>.</p>
+</details>
 
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">clusters</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">read_clusters</span><span class="p">(</span><span class="s2">"kdb_results/SpaGCN/D3_151509_5k_cpu"</span><span class="p">)</span>
@@ -1588,7 +1595,8 @@ normalized by the arithmetic mean of the two entropies (the scikit-learn default
             <td class="doc-param-details">
               <div class="doc-md-description">
                 <p>The run's labels, as returned by <a class="autorefs autorefs-internal" title="            run" href="run.html#kdomainbench.run">run</a> or
-<a class="autorefs autorefs-internal" title="            read_clusters" href="#kdomainbench.read_clusters">read_clusters</a>, or its run folder.</p>
+<a class="autorefs autorefs-internal" title="            read_clusters" href="#kdomainbench.read_clusters">read_clusters</a>, or its run folder. A table of your own has
+the barcodes as its index, or in a column <code>spot_id</code>, and the labels in <code>cluster</code>.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -1720,7 +1728,8 @@ precision) and <code>n_spots_scored</code> (the spots <abbr title="Adjusted Rand
             <td class="doc-raises-details">
               <div class="doc-md-description">
                 <p>No spot has both a label and an annotation (the two do not use the same barcodes),
-a barcode occurs twice, or the file is not an <code>.h5ad</code> file.</p>
+<code>clusters</code> or the annotation has no label at all, a barcode occurs twice, or the file
+is not an <code>.h5ad</code> file.</p>
               </div>
             </td>
           </tr>
@@ -2262,7 +2271,8 @@ annotation are left out.</p>
               <div class="doc-md-description">
                 <p>One row per method, best first (smallest mean absolute k error, then highest mean <abbr title="Adjusted Rand index: agreement between two groupings of the spots. 1 = identical, about 0 = no better than chance.">ARI</abbr>):
 <code>runs</code>, <code>mean_abs_k_error</code>, <code>exact_rate</code> (fraction of runs with exactly the
-reference k) and <code>mean_ARI</code>. Empty when no run has a reference annotation.</p>
+reference k) and <code>mean_ARI</code>, the three rounded to 4 digits. Empty when no run has a
+reference annotation.</p>
               </div>
             </td>
           </tr>

@@ -1302,6 +1302,13 @@ tissue. It needs no annotation. If you have one, the last step also scores the m
 <p>The file now holds the raw counts and the three sets of coordinates the methods read
 (<a href="../tutorials/run.html#inputs">Inputs</a>). Keep the counts raw. The method scripts expect them and
 do their own normalization.</p>
+<details class="note">
+<summary>If you already have an <code>.h5ad</code> file</summary>
+<p>Check three things. <code>X</code> must hold the raw counts. The coordinates must be there under the
+four <code>obs</code> names above and in <code>obsm["spatial"]</code>. And kDomainBench reads <code>obs["clusters"]</code> as
+the reference annotation, so rename that column when it holds something else, such as
+clusters from scanpy.</p>
+</details>
 <h2 id="2-run-methods">2. Run methods<a class="headerlink" href="#2-run-methods" title="Permanent link">&para;</a></h2>
 <p>Start with three methods to see that everything works:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">kdomainbench</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kdb</span>
@@ -1381,7 +1388,7 @@ barcode, becomes the reference annotation in <code>obs["clusters"]</code>:</p>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
 <a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">adata</span> <span class="o">=</span> <span class="n">ad</span><span class="o">.</span><span class="n">read_h5ad</span><span class="p">(</span><span class="s2">"my_sample.h5ad"</span><span class="p">)</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">labels</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"annotation.csv"</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>     <span class="c1"># barcode, label</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">labels</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"annotation.csv"</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>     <span class="c1"># barcode, label</span>
 <a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">labels</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">adata</span><span class="o">.</span><span class="n">obs_names</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>                           <span class="c1"># 1.0: every barcode is a spot of the file</span>
 <a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="n">adata</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="s2">"clusters"</span><span class="p">]</span> <span class="o">=</span> <span class="n">labels</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">adata</span><span class="o">.</span><span class="n">obs_names</span><span class="p">)</span>             <span class="c1"># spots without a label stay empty</span>
 <a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="n">adata</span><span class="o">.</span><span class="n">write_h5ad</span><span class="p">(</span><span class="s2">"my_sample.h5ad"</span><span class="p">)</span>
@@ -1392,7 +1399,8 @@ each run:</p>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">summary</span><span class="p">[[</span><span class="s2">"method"</span><span class="p">,</span> <span class="s2">"k_estimated"</span><span class="p">,</span> <span class="s2">"k_reference"</span><span class="p">,</span> <span class="s2">"k_error"</span><span class="p">,</span> <span class="s2">"ARI"</span><span class="p">,</span> <span class="s2">"NMI"</span><span class="p">]]</span>
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">kdb</span><span class="o">.</span><span class="n">k_accuracy</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
 </code></pre></div>
-<p><a href="../tutorials/evaluate.html">Evaluate a run</a> explains the scores.</p>
+<p><a href="../tutorials/evaluate.html">Evaluate a run</a> explains the scores. Labels from another tool are
+scored and plotted the same way (<a href="../faq.html#can-i-score-labels-from-another-tool">FAQ</a>).</p>
 
 
 

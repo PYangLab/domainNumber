@@ -1236,27 +1236,39 @@
 <p>This guide adapts <a href="../installation.html">Installation</a> to a shared Linux cluster and runs each
 method as its own batch job. The examples use Slurm.</p>
 <h2 id="1-install-where-there-is-internet">1. Install where there is internet<a class="headerlink" href="#1-install-where-there-is-internet" title="Permanent link">&para;</a></h2>
-<p>Create the environments in a project folder, which usually has more space than your home
-folder. In a clone of the repository
-(<a href="../installation.html#step-1-install-the-package">From the repository</a>):</p>
+<p>Put the package and the environments in a project folder, which usually has more space than
+your home folder:</p>
 <div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>module<span class="w"> </span>load<span class="w"> </span>R<span class="w">                                    </span><span class="c1"># if R comes as a module</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">KDB_ENVS_DIR</span><span class="o">=</span>/project/envs<span class="w"> </span>bash<span class="w"> </span>envs/install_envs.sh
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>/project/envs/kdb_py/bin/kdomainbench<span class="w"> </span>install<span class="w"> </span>r<span class="w">  </span><span class="c1"># the R packages, into your R</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>/project/envs/kdb_py/bin/kdomainbench<span class="w"> </span>check
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>conda<span class="w"> </span>create<span class="w"> </span>-y<span class="w"> </span>-p<span class="w"> </span>/project/kdb<span class="w"> </span><span class="nv">python</span><span class="o">=</span><span class="m">3</span>.12<span class="w"> </span>pip<span class="w">  </span><span class="c1"># a Python for the package</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>/project/kdb/bin/pip<span class="w"> </span>install<span class="w"> </span>kdomainbench
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">KDB_ENVS_DIR</span><span class="o">=</span>/project/envs<span class="w">                </span><span class="c1"># where the two conda environments go</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>/project/kdb/bin/kdomainbench<span class="w"> </span>install
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>/project/kdb/bin/kdomainbench<span class="w"> </span>check
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>/project/kdb/bin/python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import kdomainbench as kdb; kdb.example_data()"</span><span class="w">   </span><span class="c1"># data/D3_151509_5k.h5ad</span>
 </code></pre></div>
-<p><code>kdomainbench check</code> also downloads the reader the R methods need, so run it once on a node
+<p><code>KDB_ENVS_DIR</code> must be set whenever <code>kdomainbench</code> runs, so the job scripts below set it too.
+The same holds for <code>KDB_R_LIB</code>, if you gave the R packages a library of their own. Run the
+last line in the folder you submit the jobs from: it downloads the example file to <code>data/</code> there.
+<code>kdomainbench check</code> also downloads the reader the R methods need, so run it once on a node
 with internet (<a href="troubleshooting.html#the-first-r-run-is-slow-or-fails-without-internet">Troubleshooting</a>).</p>
+<details class="note">
+<summary>From a clone of the repository</summary>
+<p><code>KDB_ENVS_DIR=/project/envs bash envs/install_envs.sh</code> creates the environments and puts
+<code>kdomainbench</code> into <code>kdb_py</code>. Call it as <code>/project/envs/kdb_py/bin/kdomainbench</code> in the
+commands of this page. It finds <code>kdb_spatialde</code> next to <code>kdb_py</code>, without <code>KDB_ENVS_DIR</code>.</p>
+</details>
 <h2 id="2-submit-one-job-per-method">2. Submit one job per method<a class="headerlink" href="#2-submit-one-job-per-method" title="Permanent link">&para;</a></h2>
-<p>Called by its full path, <code>kdomainbench</code> needs no <code>conda activate</code> and finds <code>kdb_spatialde</code>
-next to <code>kdb_py</code>. Each run writes its own folder, and the command exits with an error code when
-the method did not finish, so the scheduler marks the job as failed.</p>
+<p>Called by its full path, <code>kdomainbench</code> needs no activated environment. Each run writes its
+own folder, and the command exits with an error code when the method did not finish, so the
+scheduler marks the job as failed.</p>
 <div class="highlight"><span class="filename">run_method.sh</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="ch">#!/bin/bash</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="c1">#SBATCH --cpus-per-task=10</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1">#SBATCH --mem=16G</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1">#SBATCH --time=02:00:00</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>module<span class="w"> </span>load<span class="w"> </span>R<span class="w">                </span><span class="c1"># only for the six R methods</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OMP_NUM_THREADS</span><span class="o">=</span><span class="nv">$SLURM_CPUS_PER_TASK</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>/project/envs/kdb_py/bin/kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-o<span class="w"> </span>results/
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nb">export</span><span class="w"> </span><span class="nv">KDB_ENVS_DIR</span><span class="o">=</span>/project/envs
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OMP_NUM_THREADS</span><span class="o">=</span><span class="nv">$SLURM_CPUS_PER_TASK</span><span class="w"> </span><span class="nv">NUMBA_NUM_THREADS</span><span class="o">=</span><span class="nv">$SLURM_CPUS_PER_TASK</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>/project/kdb/bin/kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-o<span class="w"> </span>results/
 </code></pre></div>
 <div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">for</span><span class="w"> </span>m<span class="w"> </span><span class="k">in</span><span class="w"> </span>PRECAST<span class="w"> </span>SC.MEB<span class="w"> </span>BayesSpace<span class="w"> </span>BNPSpace<span class="w"> </span>DR.SC<span class="w"> </span>iSC.MEB<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">         </span>CellCharter<span class="w"> </span>DeepST<span class="w"> </span>SpaGCN<span class="w"> </span>SpatialDE2<span class="p">;</span><span class="w"> </span><span class="k">do</span>
@@ -1264,8 +1276,9 @@ the method did not finish, so the scheduler marks the job as failed.</p>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">done</span>
 </code></pre></div>
 <p>iSC.MEB starts 10 workers and PRECAST 4 (<code>PRECAST_CORES</code>). CellCharter, DeepST and SpaGCN use
-every core of the machine unless <code>OMP_NUM_THREADS</code> says how many, as in the script above. On a
-shared server without a scheduler, set it yourself, for example <code>export OMP_NUM_THREADS=4</code>.
+every core of the machine unless <code>OMP_NUM_THREADS</code> says how many, and SpaGCN also reads
+<code>NUMBA_NUM_THREADS</code>, as in the script above. On a shared server without a scheduler, set both
+yourself, for example <code>export OMP_NUM_THREADS=4 NUMBA_NUM_THREADS=4</code>.
 A job that reaches its time limit is stopped together with the method, and its <code>run_info.json</code>
 records <code>"success": false</code>.</p>
 <h2 id="3-use-a-gpu">3. Use a GPU<a class="headerlink" href="#3-use-a-gpu" title="Permanent link">&para;</a></h2>
@@ -1275,11 +1288,12 @@ records <code>"success": false</code>.</p>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="c1">#SBATCH --gres=gpu:1</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1">#SBATCH --mem=16G</span>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1">#SBATCH --time=02:00:00</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>/project/envs/kdb_py/bin/kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span>CellCharter<span class="w"> </span>DeepST<span class="w"> </span>SpatialDE2<span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-d<span class="w"> </span>gpu<span class="w"> </span>-o<span class="w"> </span>results/
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nb">export</span><span class="w"> </span><span class="nv">KDB_ENVS_DIR</span><span class="o">=</span>/project/envs
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>/project/kdb/bin/kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span>CellCharter<span class="w"> </span>DeepST<span class="w"> </span>SpatialDE2<span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-d<span class="w"> </span>gpu<span class="w"> </span>-o<span class="w"> </span>results/
 </code></pre></div>
 <h2 id="4-collect-the-results">4. Collect the results<a class="headerlink" href="#4-collect-the-results" title="Permanent link">&para;</a></h2>
 <p>When the jobs are done:</p>
-<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>/project/envs/kdb_py/bin/kdomainbench<span class="w"> </span>summarize<span class="w"> </span>results/<span class="w"> </span>--csv<span class="w"> </span>summary.csv<span class="w"> </span>--plot<span class="w"> </span>k.png
+<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>/project/kdb/bin/kdomainbench<span class="w"> </span>summarize<span class="w"> </span>results/<span class="w"> </span>--csv<span class="w"> </span>summary.csv<span class="w"> </span>--plot<span class="w"> </span>k.png
 </code></pre></div>
 
 

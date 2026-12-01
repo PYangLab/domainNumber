@@ -1301,15 +1301,17 @@ it, and returns one domain label per spot.</p>
 <h2 id="run-one-method">Run one method<a class="headerlink" href="#run-one-method" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">clusters</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"SpaGCN"</span><span class="p">,</span> <span class="n">h5ad</span><span class="p">,</span> <span class="n">kmax</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cpu"</span><span class="p">)</span>
 </code></pre></div>
-<p>The method name is case-insensitive, and aliases such as <code>drsc</code> work. <code>kmax</code> is the largest k
-the method may consider (for BNPSpace, the k it starts from). The <a href="../reference/run.html#kdomainbench.run">reference entry</a> lists every
-argument and its default.</p>
+<p>Case, dots, dashes and underscores in the method name do not count, so <code>drsc</code> works. <code>kmax</code> is
+the largest k the method may consider (for BNPSpace, the k it starts from). The
+<a href="../reference/run.html#kdomainbench.run">reference entry</a> lists every argument and its default.</p>
 <p>While the method runs, its output is printed. The lines that start with <code>[kdomainbench]</code> come
 from kDomainBench:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>[kdomainbench] note: SpaGCN selects k by itself, so kmax=30 is not used.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>[kdomainbench] SpaGCN selects k by itself and does not use kmax
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>[kdomainbench] SpaGCN on CPU -&gt; /path/to/kdb_results/SpaGCN/D3_151509_5k_cpu
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>...
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>[kdomainbench] SpaGCN: k = 4  (&lt;seconds&gt; s)
 </code></pre></div>
+<p>The last line gives the estimated k.</p>
 <h2 id="what-kdbrun-returns">What <code>kdb.run</code> returns<a class="headerlink" href="#what-kdbrun-returns" title="Permanent link">&para;</a></h2>
 <p>A DataFrame indexed by <code>spot_id</code> with one <code>cluster</code> column:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">clusters</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
@@ -1429,7 +1431,8 @@ one, and ends with one warning that names every method that did not finish.</p>
 <summary>Other platforms than Visium</summary>
 <p>The R scripts build Visium (hexagonal) neighbor graphs, and CellCharter uses a 6-neighbor
 grid. For ST, Slide-seq or imaging data, change the <code>platform</code> argument in the R scripts
-under <code>src/kdomainbench/methods/</code>, or the CellCharter <code>spatial_neighbors</code> call.</p>
+of the package's <code>methods/</code> folder, or the CellCharter <code>spatial_neighbors</code> call.
+<code>KDB_METHODS_DIR</code> in a run's <code>run_info.json</code> gives the path of that folder.</p>
 </details>
 <h2 id="gpu-or-cpu">GPU or CPU?<a class="headerlink" href="#gpu-or-cpu" title="Permanent link">&para;</a></h2>
 <p>CellCharter, DeepST and SpatialDE2 can run on a GPU. The examples below write to their own

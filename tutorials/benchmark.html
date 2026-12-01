@@ -694,6 +694,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#compare-two-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      Compare two settings
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-the-shell" class="md-nav__link">
     <span class="md-ellipsis">
       From the shell
@@ -1245,6 +1254,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#compare-two-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      Compare two settings
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-the-shell" class="md-nav__link">
     <span class="md-ellipsis">
       From the shell
@@ -1390,12 +1408,18 @@ Its reference annotation has 7 domains, six cortical layers and white matter: <s
 <abbr title="Adjusted Rand index: agreement between two groupings of the spots. 1 = identical, about 0 = no better than chance.">ARI</abbr>. <abbr title="Adjusted Rand index: agreement between two groupings of the spots. 1 = identical, about 0 = no better than chance.">ARI</abbr> and <abbr title="Normalized mutual information: agreement between two groupings of the spots, from 0 to 1.">NMI</abbr> compare the domains with the annotated ones
 (<a href="evaluate.html#what-each-score-measures">Evaluate a run</a>). The raw numbers are in
 <a href="../assets/summary_5k.csv"><code>summary_5k.csv</code></a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_k_estimates</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">ax</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_k_estimates</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Estimated k on D3_151509_5k (kmax = 30)"</span><span class="p">)</span>
 </code></pre></div>
 <p><img alt="Estimated k of each method on sample 151509, with the reference k of 7 as a dashed line" src="../assets/k_estimates.png" width="620" /></p>
 <p>Blue dots are below the reference k and red ones above. A dot on it would be green.</p>
+<p>Each figure sorts the methods its own way. <code>order=</code> takes a list of method names and gives
+them one order, for example <code>kdb.pl.plot_k_estimates(summary, order=list(best_first))</code>.</p>
 <h2 id="4-the-domains-on-the-tissue">4. The domains on the tissue<a class="headerlink" href="#4-the-domains-on-the-tissue" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">fig</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_spatial_grid</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">h5ad</span><span class="p">,</span> <span class="n">ncols</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># results is what run_all returned. In a later session, name the run folders instead:</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1"># ok = summary[summary["success"]]</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1"># results = dict(zip(ok["method"], ok["out_dir"]))</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">fig</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_spatial_grid</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">h5ad</span><span class="p">,</span> <span class="n">ncols</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
 </code></pre></div>
 <p><img alt="Spatial domains of the ten methods on sample 151509" src="../assets/spatial_domains.png" /></p>
 <p>Compare each map with the reference annotation above. Colors follow the sorted label names, so
@@ -1411,13 +1435,26 @@ draws them:</p>
 <p><img alt="The twelve metrics of the ten methods on sample 151509 as a matrix of bars" src="../assets/metrics.png" /></p>
 <p>A darker bar is a better rank among the ten methods
 (<a href="evaluate.html#plot-the-metrics">Evaluate a run</a> explains the figure).</p>
+<h2 id="compare-two-settings">Compare two settings<a class="headerlink" href="#compare-two-settings" title="Permanent link">&para;</a></h2>
+<p>A run replaces the earlier run of its method, dataset and device, so runs with another setting
+go to another results folder. The <code>kmax</code>, <code>device_requested</code> and <code>device_used</code> columns tell them
+apart:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">kdb</span><span class="o">.</span><span class="n">run_all</span><span class="p">(</span><span class="n">h5ad</span><span class="p">,</span> <span class="n">kmax</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">out_root</span><span class="o">=</span><span class="s2">"bench_kmax20/"</span><span class="p">)</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">both</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">kdb</span><span class="o">.</span><span class="n">load_results</span><span class="p">(</span><span class="s2">"bench/"</span><span class="p">),</span> <span class="n">kdb</span><span class="o">.</span><span class="n">load_results</span><span class="p">(</span><span class="s2">"bench_kmax20/"</span><span class="p">)])</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="k">for</span> <span class="n">kmax</span><span class="p">,</span> <span class="n">runs</span> <span class="ow">in</span> <span class="n">both</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"kmax"</span><span class="p">):</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"kmax = </span><span class="si">{</span><span class="n">kmax</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">kdb</span><span class="o">.</span><span class="n">k_accuracy</span><span class="p">(</span><span class="n">runs</span><span class="p">),</span> <span class="n">sep</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_k_estimates</span><span class="p">(</span><span class="n">runs</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">best_first</span><span class="p">))</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s2">"kmax = </span><span class="si">{</span><span class="n">kmax</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
 <h2 id="from-the-shell">From the shell<a class="headerlink" href="#from-the-shell" title="Permanent link">&para;</a></h2>
-<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span>all<span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-o<span class="w"> </span>bench/
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>kdomainbench<span class="w"> </span>metrics<span class="w"> </span>bench/
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>kdomainbench<span class="w"> </span>summarize<span class="w"> </span>bench/<span class="w"> </span>--csv<span class="w"> </span>summary.csv<span class="w"> </span>--plot<span class="w"> </span>k.png
+<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span>all<span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-o<span class="w"> </span>bench/
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>kdomainbench<span class="w"> </span>metrics<span class="w"> </span>bench/
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>kdomainbench<span class="w"> </span>summarize<span class="w"> </span>bench/<span class="w"> </span>--csv<span class="w"> </span>summary.csv<span class="w"> </span>--plot<span class="w"> </span>k.png
 </code></pre></div>
 <p>The first command runs the methods one after another, and the second needs the metric packages
-(<a href="../installation.html#the-metric-packages">Installation</a>).</p>
+(<a href="../installation.html#the-metric-packages">Installation</a>). The maps of the domains and the figure
+of the metrics are drawn from Python.</p>
 
 
 

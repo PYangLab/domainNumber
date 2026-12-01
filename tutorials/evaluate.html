@@ -1293,7 +1293,9 @@ or the annotation itself as a Series indexed by spot:</p>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">kdb</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">clusters</span><span class="p">,</span> <span class="n">h5ad</span><span class="p">,</span> <span class="n">reference_key</span><span class="o">=</span><span class="s2">"layer_guess"</span><span class="p">)</span>        <span class="c1"># another column of the file</span>
 </code></pre></div>
 <p>Another run in its place compares two methods
-(<a href="../how-to/own_data.html#the-methods-will-disagree">Your own data</a>).</p>
+(<a href="../how-to/own_data.html#the-methods-will-disagree">Your own data</a>). Labels from another tool are
+scored the same way, as a pandas Series indexed by spot barcode
+(<a href="../faq.html#can-i-score-labels-from-another-tool">FAQ</a>).</p>
 <h2 id="what-each-score-measures">What each score measures<a class="headerlink" href="#what-each-score-measures" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1340,6 +1342,9 @@ or the annotation itself as a Series indexed by spot:</p>
 they share no spot or when a barcode occurs twice. With the file as the reference, it warns
 when some labels belong to no spot of the file, and scores the others. With a Series as the
 reference it does not warn, so check <code>n_spots_scored</code>.</p>
+<p>A spot has no label, or no annotation, when its value is missing. In a labels file, <code>NA</code> and an
+empty field are read as missing. In memory and in the <code>.h5ad</code> file, a text such as <code>Unknown</code>
+counts as a domain, so set such values to missing first.</p>
 <h2 id="score-many-runs">Score many runs<a class="headerlink" href="#score-many-runs" title="Permanent link">&para;</a></h2>
 <p><code>kdb.load_results</code> reads every <code>run_info.json</code> under a folder and scores each successful run
 against its own <code>.h5ad</code> file. The result has one row per run:</p>
@@ -1351,14 +1356,19 @@ against its own <code>.h5ad</code> file. The result has one row per run:</p>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="c1"># 2  CellCharter            2            7       -5  0.3657  0.4609</span>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># ...</span>
 </code></pre></div>
+<p>Runs made on another machine record the path of the input file there. Name your copy with
+<code>h5ad=</code>, and for runs of several datasets name a file for each:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">load_results</span><span class="p">(</span><span class="s2">"kdb_results"</span><span class="p">,</span> <span class="n">h5ad</span><span class="o">=</span><span class="s2">"data/D3_151509_5k.h5ad"</span><span class="p">)</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">load_results</span><span class="p">(</span><span class="s2">"kdb_results"</span><span class="p">,</span> <span class="n">h5ad</span><span class="o">=</span><span class="p">{</span><span class="s2">"D3_151509_5k"</span><span class="p">:</span> <span class="s2">"data/D3_151509_5k.h5ad"</span><span class="p">})</span>
+</code></pre></div>
 <p><code>kdb.k_accuracy</code> gives one row per method, the smallest k error first, then the highest <abbr title="Adjusted Rand index: agreement between two groupings of the spots. 1 = identical, about 0 = no better than chance.">ARI</abbr>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">kdb</span><span class="o">.</span><span class="n">k_accuracy</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="c1">#          runs  mean_abs_k_error  exact_rate  mean_ARI</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1"># method</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># PRECAST     1               2.0         0.0    0.2615</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="c1"># DeepST      1               3.0         0.0    0.5416</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="c1"># SpaGCN      1               3.0         0.0    0.4487</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># ...</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">kdb</span><span class="o">.</span><span class="n">k_accuracy</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1">#          runs  mean_abs_k_error  exact_rate  mean_ARI</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1"># method</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># PRECAST     1               2.0         0.0    0.2615</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1"># DeepST      1               3.0         0.0    0.5416</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="c1"># SpaGCN      1               3.0         0.0    0.4487</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="c1"># ...</span>
 </code></pre></div>
 <table>
 <thead>
@@ -1389,19 +1399,17 @@ against its own <code>.h5ad</code> file. The result has one row per run:</p>
 <p>The table for all ten methods is in
 <a href="benchmark.html#3-estimated-k-and-accuracy">Benchmark the ten methods</a>.</p>
 <details class="note">
-<summary>Failed runs, other datasets, other machines</summary>
+<summary>Failed runs, several datasets, other columns</summary>
 <ul>
 <li>Failed runs stay in <code>summary</code> with <code>success = False</code>, and <code>k_accuracy</code> leaves them out.</li>
 <li><code>k_accuracy</code> averages over every run of a method in <code>summary</code>. With several datasets or
   devices in one folder, filter first, for example <code>summary[summary["dataset"] == "D3_151509_5k"]</code>.</li>
 <li>A file without an annotation is not scored. Its runs keep <code>k_estimated</code>, and
   <code>score_error</code> says why (<a href="../how-to/own_data.html#3-read-the-result">Your own data</a>).</li>
-<li>Runs made on another machine record the input file's path there.
-  <code>load_results(root, h5ad="data/D3_151509_5k.h5ad")</code> scores them against your copy. For
-  runs of several datasets, name a file for each: <code>h5ad={"D3_151509_5k": "data/D3_151509_5k.h5ad", ...}</code>.</li>
 <li><code>load_results(root, reference_key="layer_guess")</code> scores against another <code>obs</code> column, and
   <code>score=False</code> skips scoring and only collects the run records.</li>
-<li><code>kdomainbench summarize --csv summary.csv</code> prints both tables from the command line.</li>
+<li><code>kdomainbench summarize kdb_results --csv summary.csv</code> prints both tables from the command
+  line. For runs made on another machine, add <code>--h5ad data/D3_151509_5k.h5ad</code>.</li>
 </ul>
 </details>
 <h2 id="the-twelve-metrics-of-the-paper">The twelve metrics of the paper<a class="headerlink" href="#the-twelve-metrics-of-the-paper" title="Permanent link">&para;</a></h2>
@@ -1410,24 +1418,26 @@ with the paper's own code, so it needs the metric R packages
 (<a href="../installation.html#the-metric-packages">Installation</a>) and <code>kdb_py</code>. Every spot needs a label
 from the run and an annotation in <code>obs["clusters"]</code>, and the annotation needs at least two
 domains.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">kdb</span><span class="o">.</span><span class="n">metrics</span><span class="p">(</span><span class="s2">"kdb_results/DR.SC/D3_151509_5k_cpu"</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1"># metric</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1"># ARI         0.2333</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># spARI       0.2110</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1"># NMI         0.4826</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="c1"># FM          0.3780</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="c1"># AMI         0.3980</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="c1"># Purity      0.7048</span>
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="c1"># HOM         0.6078</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="c1"># COM         0.4001</span>
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="c1"># PAS         0.1331</span>
-<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="c1"># CHAOS       0.0610</span>
-<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="c1"># LISI        1.4928</span>
-<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="c1"># SCS       380.8270</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">kdb</span><span class="o">.</span><span class="n">metrics</span><span class="p">(</span><span class="s2">"kdb_results/DR.SC/D3_151509_5k_cpu"</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1"># metric</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="c1"># ARI         0.2333</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1"># spARI       0.2110</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1"># NMI         0.4826</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="c1"># FM          0.3780</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="c1"># AMI         0.3980</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="c1"># Purity      0.7048</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="c1"># HOM         0.6078</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="c1"># COM         0.4001</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="c1"># PAS         0.1331</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="c1"># CHAOS       0.0610</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="c1"># LISI        1.4928</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="c1"># SCS       380.8270</span>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="c1"># Name: value, dtype: float64</span>
 </code></pre></div>
-<p>The result is saved as <code>metric.csv</code> in the run
-folder. A later call reads it back, and <code>kdb.load_results</code> then adds the ten other metrics as columns. From the shell, <code>kdomainbench metrics kdb_results/</code> computes them for every finished
-run that has none yet.</p>
+<p>The result is saved as <code>metric.csv</code> in the run folder. A later call reads it back, which needs
+neither R nor <code>kdb_py</code>. <code>kdb.load_results</code> then adds the ten other metrics as columns, next to
+the <code>ARI</code> and <code>NMI</code> of <code>kdb.evaluate</code>. From the shell, <code>kdomainbench metrics kdb_results/</code>
+computes them for every finished run that has none yet.</p>
 <table>
 <thead>
 <tr>
@@ -1518,15 +1528,15 @@ behind spARI and the last four.</p>
 <h3 id="plot-the-metrics">Plot the metrics<a class="headerlink" href="#plot-the-metrics" title="Permanent link">&para;</a></h3>
 <p><code>kdb.pl.plot_metrics</code> draws the metrics of every run in a summary table, laid out as Fig. 2f of
 the paper:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">load_results</span><span class="p">(</span><span class="s2">"kdb_results"</span><span class="p">)</span>     <span class="c1"># read again, now with the metrics</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">ax</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_metrics</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">ax</span><span class="o">.</span><span class="n">figure</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"metrics.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s2">"tight"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">load_results</span><span class="p">(</span><span class="s2">"kdb_results"</span><span class="p">)</span>     <span class="c1"># read again, now with the metrics</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">ax</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_metrics</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">ax</span><span class="o">.</span><span class="n">figure</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"metrics.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s2">"tight"</span><span class="p">)</span>
 </code></pre></div>
 <p><img alt="The twelve metrics of the ten methods on sample 151509 as a matrix of bars" src="../assets/metrics.png" /></p>
 <ul>
 <li><strong>Rows and columns.</strong> One row per method and one column per metric. The paper sorts the
-  metrics into four groups: concordance with the annotation, completeness, spatial coherence
-  and stability.</li>
+  metrics into four groups: concordance with the annotation (spARI, <abbr title="Adjusted Rand index: agreement between two groupings of the spots. 1 = identical, about 0 = no better than chance.">ARI</abbr>, <abbr title="Normalized mutual information: agreement between two groupings of the spots, from 0 to 1.">NMI</abbr>, FM, AMI, Purity),
+  completeness (HOM, COM), spatial coherence (LISI, SCS) and stability (PAS, CHAOS).</li>
 <li><strong>Bar.</strong> The value of the metric, on the axis below its column. The left tick of an axis is 0,
   and a negative value is drawn to the left of it.</li>
 <li><strong>Fill.</strong> The rank of the method among the methods for that metric. The darkest bar is the

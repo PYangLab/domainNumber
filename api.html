@@ -1295,11 +1295,11 @@ with the parameters and examples.</p>
 </thead>
 <tbody>
 <tr>
-<td><a href="reference/run.html#kdomainbench.run"><code>kdb.run(method, h5ad, kmax=, device=, out_root=, gpu_id=)</code></a></td>
+<td><a href="reference/run.html#kdomainbench.run"><code>kdb.run(method, h5ad, kmax=, device=, out_root=, gpu_id=, verbose=)</code></a></td>
 <td>The domain of each spot. The run folder keeps the log and <code>run_info.json</code>.</td>
 </tr>
 <tr>
-<td><a href="reference/run.html#kdomainbench.run_all"><code>kdb.run_all(h5ad, kmax=, device=, methods=, out_root=, gpu_id=)</code></a></td>
+<td><a href="reference/run.html#kdomainbench.run_all"><code>kdb.run_all(h5ad, kmax=, device=, methods=, out_root=, gpu_id=, verbose=)</code></a></td>
 <td>Method name → domains, for every method that succeeded.</td>
 </tr>
 <tr>
@@ -1365,23 +1365,23 @@ with the parameters and examples.</p>
 </thead>
 <tbody>
 <tr>
-<td><a href="reference/plot.html#kdomainbench.plotting.plot_k_estimates"><code>kdb.pl.plot_k_estimates(summary, k_reference=)</code></a></td>
+<td><a href="reference/plot.html#kdomainbench.plotting.plot_k_estimates"><code>kdb.pl.plot_k_estimates(summary, ax=, k_reference=, order=)</code></a></td>
 <td>Estimated k per method, the reference k dashed.</td>
 </tr>
 <tr>
-<td><a href="reference/plot.html#kdomainbench.plotting.plot_metrics"><code>kdb.pl.plot_metrics(summary)</code></a></td>
+<td><a href="reference/plot.html#kdomainbench.plotting.plot_metrics"><code>kdb.pl.plot_metrics(summary, ax=, order=)</code></a></td>
 <td>The metrics per method as a matrix of bars.</td>
 </tr>
 <tr>
-<td><a href="reference/plot.html#kdomainbench.plotting.plot_runtime"><code>kdb.pl.plot_runtime(summary, metric=)</code></a></td>
+<td><a href="reference/plot.html#kdomainbench.plotting.plot_runtime"><code>kdb.pl.plot_runtime(summary, metric=, ax=, log=, order=)</code></a></td>
 <td>Run time or peak memory per method, CPU vs GPU.</td>
 </tr>
 <tr>
-<td><a href="reference/plot.html#kdomainbench.plotting.plot_spatial"><code>kdb.pl.plot_spatial(clusters, h5ad, legend=)</code></a></td>
+<td><a href="reference/plot.html#kdomainbench.plotting.plot_spatial"><code>kdb.pl.plot_spatial(clusters, h5ad, ax=, title=, s=, spatial_key=, legend=)</code></a></td>
 <td>One run's domains on the tissue.</td>
 </tr>
 <tr>
-<td><a href="reference/plot.html#kdomainbench.plotting.plot_spatial_grid"><code>kdb.pl.plot_spatial_grid(results, h5ad)</code></a></td>
+<td><a href="reference/plot.html#kdomainbench.plotting.plot_spatial_grid"><code>kdb.pl.plot_spatial_grid(results, h5ad, ncols=, s=, spatial_key=)</code></a></td>
 <td>Several runs' domains in a grid.</td>
 </tr>
 </tbody>

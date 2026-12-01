@@ -1102,13 +1102,13 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#010-2026-11-30" class="md-nav__link">
+  <a href="#011-2026-12-01" class="md-nav__link">
     <span class="md-ellipsis">
-      0.1.0 (2026-11-30)
+      0.1.1 (2026-12-01)
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="0.1.0 (2026-11-30)">
+    <nav class="md-nav" aria-label="0.1.1 (2026-12-01)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1122,6 +1122,39 @@
         
           <li class="md-nav__item">
   <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      Changed
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010-2026-11-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      0.1.0 (2026-11-30)
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.1.0 (2026-11-30)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      Added
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       Changed
     </span>
@@ -1186,13 +1219,13 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#010-2026-11-30" class="md-nav__link">
+  <a href="#011-2026-12-01" class="md-nav__link">
     <span class="md-ellipsis">
-      0.1.0 (2026-11-30)
+      0.1.1 (2026-12-01)
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="0.1.0 (2026-11-30)">
+    <nav class="md-nav" aria-label="0.1.1 (2026-12-01)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1206,6 +1239,39 @@
         
           <li class="md-nav__item">
   <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      Changed
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010-2026-11-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      0.1.0 (2026-11-30)
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.1.0 (2026-11-30)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      Added
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       Changed
     </span>
@@ -1245,12 +1311,52 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>Changes that users of kdomainbench notice, newest first. The format follows
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>.</p>
+<h2 id="011-2026-12-01">0.1.1 (2026-12-01)<a class="headerlink" href="#011-2026-12-01" title="Permanent link">&para;</a></h2>
+<h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>order=</code> on <code>kdb.pl.plot_k_estimates</code>, <code>plot_metrics</code> and <code>plot_runtime</code>: a list of method
+  names that gives the figures one order.</li>
+<li><code>run_info.json</code> records <code>NUMBA_NUM_THREADS</code>, the second thread pool of SpaGCN. Run on a
+  cluster sets it together with <code>OMP_NUM_THREADS</code>.</li>
+<li><code>kdomainbench summarize</code> prints the <code>kmax</code> of each run, a line that names the failed runs,
+  and the files it wrote. <code>--csv</code> saves the <code>env</code> column as JSON.</li>
+<li>Benchmark: how to compare two settings and how to draw the maps of finished runs. Run on a
+  cluster follows the install with pip.</li>
+</ul>
+<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A labels file takes its barcodes from the column <code>spot_id</code> or <code>cell_id</code> wherever it stands,
+  else from its first column that is not <code>cluster</code>. So a file that has such a column and keeps
+  its barcodes in another one is now read by that column.</li>
+<li>A record made by hand gets its <code>k_estimated</code> from its labels, also on a file without an
+  annotation.</li>
+<li>Method names are looked up without case, dots, dashes and underscores (<code>sc_meb</code>, <code>dr-sc</code>),
+  and <code>kdb.run</code> and <code>kdb.run_all</code> accept a <code>Method</code> record. <code>kdb.run_all</code> runs a method named
+  twice once, and <code>kdomainbench run -m all</code> may stand among other names.</li>
+<li><code>kdb.run</code> and <code>kdb.run_all</code> reject a <code>kmax</code> that is not a whole number and warn about a
+  <code>gpu_id</code> without <code>device="gpu"</code>.</li>
+<li>Messages: a missing environment names <code>KDB_ENVS_DIR</code> and <code>KDB_R_LIB</code>, labels and annotation
+  that share no spot show one barcode of each, labels without any label say so, a repeated
+  barcode is named, a wrong <code>reference</code> says what to pass, <code>kdb.metrics</code> says to pass <code>h5ad=</code>
+  for an input file that is elsewhere, and <code>plot_spatial_grid</code> names the run it could not draw.</li>
+<li>Shorter messages for a missing environment, a missing run folder and a wrong <code>clusters</code>.
+  The closing warning of <code>kdb.run_all</code> names each method that was not run in one short line.</li>
+<li><code>kdomainbench install</code> runs on Linux only and reminds to keep <code>KDB_R_LIB</code> set. The R
+  installer names a package that is installed but does not load, with R's reason.
+  <code>kdomainbench check</code> prints R's own error message, also for a package that is installed but
+  does not load.</li>
+<li><code>kdb.pl.plot_spatial_grid</code> uses one row for fewer runs than <code>ncols</code>.</li>
+<li>Installation and Troubleshooting: R 4.5 needs <abbr title="The repository of R packages for genomics.">Bioconductor</abbr> 3.22 or later for BayesSpace.</li>
+<li><code>kdomainbench metrics</code> says whether it computes the metrics of a run or reads its
+  <code>metric.csv</code>.</li>
+<li><code>kdb.k_accuracy</code> rounds its three means to 4 digits.</li>
+</ul>
 <h2 id="010-2026-11-30">0.1.0 (2026-11-30)<a class="headerlink" href="#010-2026-11-30" title="Permanent link">&para;</a></h2>
 <p>First release on PyPI: ten methods behind <code>kdb.run</code>, <code>kdb.run_all</code> and <code>kdomainbench run</code>, scoring
 with <code>kdb.evaluate</code>, <code>kdb.load_results</code> and <code>kdb.k_accuracy</code>, the twelve metrics of the paper in
 <code>kdb.metrics</code>, and the plots in <code>kdb.pl</code>.</p>
 <p>The entries below are the changes since the GitHub version of 2 November 2026.</p>
-<h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
+<h3 id="added_1">Added<a class="headerlink" href="#added_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>kdb.metrics</code> and <code>kdomainbench metrics</code>: the twelve metrics of the paper, computed by the
   paper's own <code>metrics.R</code> and <code>scs.py</code>. <code>kdomainbench check --metrics</code> tests them, and
@@ -1287,7 +1393,7 @@ with <code>kdb.evaluate</code>, <code>kdb.load_results</code> and <code>kdb.k_ac
 <li><code>kdb.evaluate(clusters, h5ad, reference_key=...)</code> scores against another <code>obs</code> column.</li>
 <li>The messages about a missing environment give the address of the installation page.</li>
 </ul>
-<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Breaking: <code>kdb.run</code> takes <code>out_root</code> instead of <code>out_dir</code>, with the folder layout of
   <code>kdb.run_all</code> and <code>kdomainbench run -o</code>: <code>&lt;out_root&gt;/&lt;method&gt;/&lt;dataset&gt;_&lt;device&gt;</code>.</li>
