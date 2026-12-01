@@ -37,7 +37,9 @@ kdb.evaluate(clusters, h5ad, reference_key="layer_guess")        # another colum
 ```
 
 Another run in its place compares two methods
-([Your own data](../how-to/own_data.md#the-methods-will-disagree)).
+([Your own data](../how-to/own_data.md#the-methods-will-disagree)). Labels from another tool are
+scored the same way, as a pandas Series indexed by spot barcode
+([FAQ](../faq.md#can-i-score-labels-from-another-tool)).
 
 ## What each score measures
 
@@ -55,6 +57,10 @@ they share no spot or when a barcode occurs twice. With the file as the referenc
 when some labels belong to no spot of the file, and scores the others. With a Series as the
 reference it does not warn, so check `n_spots_scored`.
 
+A spot has no label, or no annotation, when its value is missing. In a labels file, `NA` and an
+empty field are read as missing. In memory and in the `.h5ad` file, a text such as `Unknown`
+counts as a domain, so set such values to missing first.
+
 ## Score many runs
 
 `kdb.load_results` reads every `run_info.json` under a folder and scores each successful run
@@ -68,6 +74,14 @@ summary[["method", "k_estimated", "k_reference", "k_error", "ARI", "NMI"]]
 # 1   BayesSpace            4            7       -3  0.3745  0.5776
 # 2  CellCharter            2            7       -5  0.3657  0.4609
 # ...
+```
+
+Runs made on another machine record the path of the input file there. Name your copy with
+`h5ad=`, and for runs of several datasets name a file for each:
+
+```python
+summary = kdb.load_results("kdb_results", h5ad="data/D3_151509_5k.h5ad")
+summary = kdb.load_results("kdb_results", h5ad={"D3_151509_5k": "data/D3_151509_5k.h5ad"})
 ```
 
 `kdb.k_accuracy` gives one row per method, the smallest k error first, then the highest ARI:
@@ -92,18 +106,16 @@ kdb.k_accuracy(summary)
 The table for all ten methods is in
 [Benchmark the ten methods](benchmark.md#3-estimated-k-and-accuracy).
 
-??? note "Failed runs, other datasets, other machines"
+??? note "Failed runs, several datasets, other columns"
     * Failed runs stay in `summary` with `success = False`, and `k_accuracy` leaves them out.
     * `k_accuracy` averages over every run of a method in `summary`. With several datasets or
       devices in one folder, filter first, for example `summary[summary["dataset"] == "D3_151509_5k"]`.
     * A file without an annotation is not scored. Its runs keep `k_estimated`, and
       `score_error` says why ([Your own data](../how-to/own_data.md#3-read-the-result)).
-    * Runs made on another machine record the input file's path there.
-      `load_results(root, h5ad="data/D3_151509_5k.h5ad")` scores them against your copy. For
-      runs of several datasets, name a file for each: `h5ad={"D3_151509_5k": "data/D3_151509_5k.h5ad", ...}`.
     * `load_results(root, reference_key="layer_guess")` scores against another `obs` column, and
       `score=False` skips scoring and only collects the run records.
-    * `kdomainbench summarize --csv summary.csv` prints both tables from the command line.
+    * `kdomainbench summarize kdb_results --csv summary.csv` prints both tables from the command
+      line. For runs made on another machine, add `--h5ad data/D3_151509_5k.h5ad`.
 
 ## The twelve metrics of the paper
 
@@ -128,11 +140,13 @@ kdb.metrics("kdb_results/DR.SC/D3_151509_5k_cpu").round(4)
 # CHAOS       0.0610
 # LISI        1.4928
 # SCS       380.8270
+# Name: value, dtype: float64
 ```
 
-The result is saved as `metric.csv` in the run
-folder. A later call reads it back, and `kdb.load_results` then adds the ten other metrics as columns. From the shell, `kdomainbench metrics kdb_results/` computes them for every finished
-run that has none yet.
+The result is saved as `metric.csv` in the run folder. A later call reads it back, which needs
+neither R nor `kdb_py`. `kdb.load_results` then adds the ten other metrics as columns, next to
+the `ARI` and `NMI` of `kdb.evaluate`. From the shell, `kdomainbench metrics kdb_results/`
+computes them for every finished run that has none yet.
 
 | Metric | What it measures | Better | Computed with |
 |---|---|---|---|
@@ -167,8 +181,8 @@ ax.figure.savefig("metrics.png", dpi=150, bbox_inches="tight")
 ![The twelve metrics of the ten methods on sample 151509 as a matrix of bars](../assets/metrics.png)
 
 * **Rows and columns.** One row per method and one column per metric. The paper sorts the
-  metrics into four groups: concordance with the annotation, completeness, spatial coherence
-  and stability.
+  metrics into four groups: concordance with the annotation (spARI, ARI, NMI, FM, AMI, Purity),
+  completeness (HOM, COM), spatial coherence (LISI, SCS) and stability (PAS, CHAOS).
 * **Bar.** The value of the metric, on the axis below its column. The left tick of an axis is 0,
   and a negative value is drawn to the left of it.
 * **Fill.** The rank of the method among the methods for that metric. The darkest bar is the

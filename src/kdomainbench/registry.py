@@ -1,4 +1,5 @@
 """Method registry: which script, which environment and which command line each method uses."""
+import re
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -32,7 +33,7 @@ class Method:
     reference : str
         The method's documentation or repository.
     aliases : tuple of str
-        Other accepted names, e.g. ``("drsc",)``.
+        Other accepted names, e.g. ``("spatialde",)``.
 
     Examples
     --------
@@ -59,7 +60,7 @@ _METHODS = [
            reference="https://feiyoung.github.io/PRECAST/"),
     Method("SC.MEB", "R", "r", "scmeb.R",
            lambda h5ad, out, kmax: [h5ad, "2", str(kmax), "Visium", out],
-           reference="https://shufeyangyi2015310117.github.io/SC.MEB/", aliases=("scmeb", "sc_meb")),
+           reference="https://shufeyangyi2015310117.github.io/SC.MEB/"),
     Method("BayesSpace", "R", "r", "bayesspace.R",
            lambda h5ad, out, kmax: [h5ad, out, str(kmax)],
            reference="https://www.ezstatconsulting.com/BayesSpace/"),
@@ -68,10 +69,10 @@ _METHODS = [
            reference="https://github.com/new-zbc/BNPSpace"),
     Method("DR.SC", "R", "r", "drsc.R",
            lambda h5ad, out, kmax: [h5ad, out, str(kmax), "Visium"],
-           reference="https://feiyoung.github.io/DR.SC/", aliases=("drsc",)),
+           reference="https://feiyoung.github.io/DR.SC/"),
     Method("iSC.MEB", "R", "r", "iscmeb.R",
            lambda h5ad, out, kmax: [h5ad, "2", str(kmax), out], big_stack=True,
-           reference="https://xiaozhangryy.github.io/iSC.MEB/", aliases=("iscmeb",)),
+           reference="https://xiaozhangryy.github.io/iSC.MEB/"),
     Method("CellCharter", "Python", "py", "run_cellcharter.py",
            lambda h5ad, out, kmax: ["--data_path", h5ad, "--out_dir", out, "--kmax", str(kmax)], gpu=True,
            reference="https://cellcharter.readthedocs.io/"),
@@ -87,7 +88,14 @@ _METHODS = [
 ]
 
 METHODS = {method.name: method for method in _METHODS}
-_LOOKUP = {key.lower(): method for method in _METHODS for key in (method.name, *method.aliases)}
+
+
+def _plain(name):
+    """A method name as it is looked up: lower case, without dots, dashes and underscores."""
+    return re.sub(r"[._-]", "", name).lower()
+
+
+_LOOKUP = {_plain(key): method for method in _METHODS for key in (method.name, *method.aliases)}
 
 
 def get_method(name):
@@ -96,8 +104,8 @@ def get_method(name):
     Parameters
     ----------
     name : str
-        Method name, case-insensitive. Aliases such as ``"drsc"``, ``"iscmeb"`` or
-        ``"spatialde"`` work too.
+        Method name. Case, dots, dashes and underscores do not count, so ``"drsc"`` and
+        ``"sc_meb"`` work, and ``"spatialde"`` names SpatialDE2.
 
     Returns
     -------
@@ -116,7 +124,7 @@ def get_method(name):
     ('CellCharter', 'Python', 'py', True, True)
     """
     try:
-        return _LOOKUP[name.lower()]
+        return _LOOKUP[_plain(getattr(name, "name", name))]     # a Method record names itself
     except KeyError:
         raise ValueError(f"unknown method {name!r}. The methods are {', '.join(METHODS)}") from None
 

@@ -3,6 +3,47 @@
 Changes that users of kdomainbench notice, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.1.1 (2026-12-01)
+
+### Added
+
+- `order=` on `kdb.pl.plot_k_estimates`, `plot_metrics` and `plot_runtime`: a list of method
+  names that gives the figures one order.
+- `run_info.json` records `NUMBA_NUM_THREADS`, the second thread pool of SpaGCN. Run on a
+  cluster sets it together with `OMP_NUM_THREADS`.
+- `kdomainbench summarize` prints the `kmax` of each run, a line that names the failed runs,
+  and the files it wrote. `--csv` saves the `env` column as JSON.
+- Benchmark: how to compare two settings and how to draw the maps of finished runs. Run on a
+  cluster follows the install with pip.
+
+### Changed
+
+- A labels file takes its barcodes from the column `spot_id` or `cell_id` wherever it stands,
+  else from its first column that is not `cluster`. So a file that has such a column and keeps
+  its barcodes in another one is now read by that column.
+- A record made by hand gets its `k_estimated` from its labels, also on a file without an
+  annotation.
+- Method names are looked up without case, dots, dashes and underscores (`sc_meb`, `dr-sc`),
+  and `kdb.run` and `kdb.run_all` accept a `Method` record. `kdb.run_all` runs a method named
+  twice once, and `kdomainbench run -m all` may stand among other names.
+- `kdb.run` and `kdb.run_all` reject a `kmax` that is not a whole number and warn about a
+  `gpu_id` without `device="gpu"`.
+- Messages: a missing environment names `KDB_ENVS_DIR` and `KDB_R_LIB`, labels and annotation
+  that share no spot show one barcode of each, labels without any label say so, a repeated
+  barcode is named, a wrong `reference` says what to pass, `kdb.metrics` says to pass `h5ad=`
+  for an input file that is elsewhere, and `plot_spatial_grid` names the run it could not draw.
+- Shorter messages for a missing environment, a missing run folder and a wrong `clusters`.
+  The closing warning of `kdb.run_all` names each method that was not run in one short line.
+- `kdomainbench install` runs on Linux only and reminds to keep `KDB_R_LIB` set. The R
+  installer names a package that is installed but does not load, with R's reason.
+  `kdomainbench check` prints R's own error message, also for a package that is installed but
+  does not load.
+- `kdb.pl.plot_spatial_grid` uses one row for fewer runs than `ncols`.
+- Installation and Troubleshooting: R 4.5 needs Bioconductor 3.22 or later for BayesSpace.
+- `kdomainbench metrics` says whether it computes the metrics of a run or reads its
+  `metric.csv`.
+- `kdb.k_accuracy` rounds its three means to 4 digits.
+
 ## 0.1.0 (2026-11-30)
 
 First release on PyPI: ten methods behind `kdb.run`, `kdb.run_all` and `kdomainbench run`, scoring

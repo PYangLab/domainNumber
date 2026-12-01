@@ -24,6 +24,10 @@ Create the environment ([Installation](../installation.md#step-2-create-the-envi
 point kDomainBench to it with the matching variable
 ([Environment variables](../reference/setup.md#environment-variables)).
 
+When the environments exist already in a folder of their own, a new shell or a job has lost
+`KDB_ENVS_DIR`. The same holds for `KDB_R_LIB` when `kdomainbench check` misses R packages that
+are installed. Put both `export` lines into `~/.bashrc` or the job script.
+
 ## A variable points to the wrong file
 
 ```text
@@ -36,11 +40,12 @@ environment's `python` (or `Rscript` for `KDB_RSCRIPT`), not its folder.
 ## The labels and the annotation share no spot
 
 ```text
-ValueError: the clusters and the reference annotation share no spot. Both must be indexed by the same spot barcodes
+ValueError: the clusters and the reference annotation share no spot. Both must be indexed by the same spot barcodes (a label is for 'AAACAAGTATCTCCCA-1', an annotation for 'AAACAAGTATCTCCCA-1.2')
 ```
 
-The labels and the annotation use different spot barcodes, for example with and without the
-`-1` suffix. Both must be indexed by the `obs_names` of the input file.
+The labels and the annotation use different spot barcodes, for example with and without a
+suffix. The message shows one barcode of each. Both must be indexed by the `obs_names` of the
+input file.
 
 ## Runs are not scored, or only some of their spots
 
@@ -93,9 +98,25 @@ so run it once where there is internet. `BASILISK_EXTERNAL_DIR` moves the folder
 SpaGCN needs `louvain`, which has no prebuilt package (wheel) for Python 3.12, so `pip` builds it
 from source. That needs a C++ compiler and `cmake` on `PATH`.
 
-## PRECAST uses too many cores
+## BayesSpace is installed but does not load
 
-It forks workers. `PRECAST_CORES` caps them (default 4).
+```text
+BayesSpace is installed but does not load: namespace 'xgboost' 3.2.1.1 is being loaded, but < 2.0.0 is required
+```
+
+The BayesSpace of Bioconductor 3.21 asks for an xgboost that CRAN no longer has. Update
+Bioconductor, which needs R 4.5, and install again:
+
+```bash title="terminal"
+Rscript -e 'BiocManager::install(version = "3.22")'
+kdomainbench install r
+```
+
+## A method uses too many cores
+
+PRECAST forks workers. `PRECAST_CORES` caps them (default 4). CellCharter, DeepST and SpaGCN use
+every core of the machine unless `OMP_NUM_THREADS` says how many, and SpaGCN also reads
+`NUMBA_NUM_THREADS` ([Run on a cluster](cluster.md#2-submit-one-job-per-method)).
 
 ## The twelve metrics fail
 

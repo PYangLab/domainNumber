@@ -14,8 +14,9 @@ Visium samples, or to compare k-estimation methods. It does not add a method of 
 
 ```python
 import kdomainbench as kdb
-clusters = kdb.run("SpaGCN", "data/D3_151509_5k.h5ad")
-kdb.evaluate(clusters, "data/D3_151509_5k.h5ad")       # k error, ARI and NMI against the annotation
+h5ad = kdb.example_data()                  # downloads data/D3_151509_5k.h5ad once
+clusters = kdb.run("SpaGCN", h5ad)
+kdb.evaluate(clusters, h5ad)               # k error, ARI and NMI against the annotation
 ```
 
 * 10 methods: PRECAST, SC.MEB, BayesSpace, BNPSpace, DR.SC and iSC.MEB in R, and CellCharter,

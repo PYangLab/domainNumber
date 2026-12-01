@@ -18,11 +18,13 @@ page, [Command line](cli.md).
 | `KDB_R_LIB` | separate R library. The R methods see only it and base R | none |
 | `KDB_METRICS_RSCRIPT` | `Rscript` for the metric code, when it is not the R of the methods. `KDB_R_LIB` is not applied to it | the R of the methods |
 | `OMP_NUM_THREADS` | threads of CellCharter, DeepST and SpaGCN | every core of the machine |
+| `NUMBA_NUM_THREADS` | threads of SpaGCN's second thread pool. Set it together with `OMP_NUM_THREADS` | every core of the machine |
+| `CONDA` | the conda or mamba program that `kdomainbench install` runs | `mamba`, else `conda`, on `PATH` |
 | `PRECAST_CORES` | worker processes of PRECAST | 4 |
 | `SCMEB_PARALLEL` | `TRUE` = run SC.MEB with parallel workers | `FALSE` |
 | `SCMEB_CORES` | worker processes of SC.MEB when `SCMEB_PARALLEL=TRUE` | 3 |
 
 Without the first three variables, the conda envs are looked for next to the environment
 `kdomainbench` runs in, then under `$CONDA_EXE`, `$MAMBA_EXE`, `$CONDA_PREFIX` and
-`~/anaconda3`, `~/miniconda3`, `~/mambaforge`, `~/miniforge3`, `~/.conda`. Environments created
-together by `envs/install_envs.sh` are therefore found without any setting.
+`~/anaconda3`, `~/miniconda3`, `~/mambaforge`, `~/miniforge3`, `~/.conda`. Environments in
+conda's own folder are therefore found without any setting.

@@ -13,7 +13,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import config
-from .results import METRICS, read_clusters
+from .results import METRICS, h5ad_file, read_clusters
 
 SCRIPTS = Path(__file__).resolve().parent / "metric_scripts"
 
@@ -74,40 +74,40 @@ def metrics(run, h5ad=None, recompute=False):
     if not (run / "cluster_results.csv").is_file():
         raise FileNotFoundError(f"{run} is not a run folder (a folder with cluster_results.csv). "
                                 f"For every run under a folder: kdomainbench metrics <folder>")
-    out = run / "metric.csv"
-    if out.exists() and not recompute:
-        return pd.read_csv(out, index_col="metric")["value"]
+    metric_csv = run / "metric.csv"
+    if metric_csv.exists() and not recompute:
+        return pd.read_csv(metric_csv, index_col="metric")["value"]
     if h5ad is None:
         record = run / "run_info.json"
         h5ad = json.loads(record.read_text()).get("h5ad") if record.is_file() else None
         if h5ad is None:
             raise FileNotFoundError(f"{run} has no run_info.json that names its input file: pass h5ad=")
-    h5ad = Path(h5ad).resolve()
-    if not h5ad.is_file():
-        raise FileNotFoundError(f"input file not found: {h5ad}")
+        if not Path(h5ad).is_file():
+            raise FileNotFoundError(f"input file not found: {h5ad}. Pass h5ad= (--h5ad FILE) when the input file "
+                                    f"is elsewhere")
+    h5ad = h5ad_file(h5ad)
     clusters = read_clusters(run)
-    metrics_r = config.configured("metrics")    # a second R for the metrics does not get KDB_R_LIB
     steps = [  # (interpreter, script, its environment), in the order of the paper's command lists
-        (config.interpreter("metrics"), "metrics.R", config.child_env("R", r_library=not metrics_r)),
+        (config.interpreter("metrics"), "metrics.R", config.child_env("R", metrics=True)),
         (config.interpreter("py"), "scs.py", config.child_env("Python")),
     ]
     log_path = run / "metric.log"
-    parts = []
+    tables = []
     with tempfile.TemporaryDirectory() as scratch, open(log_path, "w") as log:
         log.write(f"[kdomainbench] metrics of {run} on {h5ad}\n")
-        labels = Path(scratch) / "cluster_results.csv"
-        clusters.to_csv(labels)                     # spot_id,cluster: the header both scripts read
+        labels_csv = Path(scratch) / "cluster_results.csv"
+        clusters.to_csv(labels_csv)                 # spot_id,cluster: the header both scripts read
         for interpreter, script, env in steps:
-            part = Path(scratch) / f"{script}.csv"
-            done = subprocess.run([interpreter, str(SCRIPTS / script), str(h5ad), str(labels), str(part)],
+            script_csv = Path(scratch) / f"{script}.csv"
+            done = subprocess.run([interpreter, str(SCRIPTS / script), str(h5ad), str(labels_csv), str(script_csv)],
                                   env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             log.write(f"[kdomainbench] {interpreter} {script}\n{done.stdout}")
             log.flush()
             if done.returncode:
                 tail = "".join(done.stdout.splitlines(True)[-20:])
                 raise MetricsFailed(f"{script} failed (exit {done.returncode}), see {log_path}\n{tail}")
-            parts.append(pd.read_csv(part))
-    table = pd.concat(parts, ignore_index=True)     # as the paper's merge_scs.py
+            tables.append(pd.read_csv(script_csv))
+    table = pd.concat(tables, ignore_index=True)    # as the paper's merge_scs.py
     values = table.set_index("metric")["value"]
     # SCS compares the labels with their shuffles, so one domain has none (as in the paper's results).
     undefined = {"SCS"} if clusters["cluster"].nunique() == 1 else set()
@@ -115,6 +115,6 @@ def metrics(run, h5ad=None, recompute=False):
     if missing:
         hint = " (PASTE's code returns no SCS with pandas 3 or later in kdb_py)" if missing == ["SCS"] else ""
         raise MetricsFailed(f"no value for {', '.join(missing)}{hint}, see {log_path}")
-    table.to_csv(out.with_suffix(".part"), index=False)
-    os.replace(out.with_suffix(".part"), out)       # a cut-short write never stands as metric.csv
+    table.to_csv(metric_csv.with_suffix(".part"), index=False)
+    os.replace(metric_csv.with_suffix(".part"), metric_csv)     # a cut-short write never stands as metric.csv
     return values

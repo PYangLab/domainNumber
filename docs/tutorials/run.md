@@ -18,18 +18,21 @@ it, and returns one domain label per spot.
 clusters = kdb.run("SpaGCN", h5ad, kmax=30, device="cpu")
 ```
 
-The method name is case-insensitive, and aliases such as `drsc` work. `kmax` is the largest k
-the method may consider (for BNPSpace, the k it starts from). The [reference entry](../reference/run.md#kdomainbench.run) lists every
-argument and its default.
+Case, dots, dashes and underscores in the method name do not count, so `drsc` works. `kmax` is
+the largest k the method may consider (for BNPSpace, the k it starts from). The
+[reference entry](../reference/run.md#kdomainbench.run) lists every argument and its default.
 
 While the method runs, its output is printed. The lines that start with `[kdomainbench]` come
 from kDomainBench:
 
 ```text
-[kdomainbench] note: SpaGCN selects k by itself, so kmax=30 is not used.
+[kdomainbench] SpaGCN selects k by itself and does not use kmax
 [kdomainbench] SpaGCN on CPU -> /path/to/kdb_results/SpaGCN/D3_151509_5k_cpu
 ...
+[kdomainbench] SpaGCN: k = 4  (<seconds> s)
 ```
+
+The last line gives the estimated k.
 
 ## What `kdb.run` returns
 
@@ -135,7 +138,8 @@ The methods were written for 10x Visium data. The `.h5ad` file needs:
 ??? note "Other platforms than Visium"
     The R scripts build Visium (hexagonal) neighbor graphs, and CellCharter uses a 6-neighbor
     grid. For ST, Slide-seq or imaging data, change the `platform` argument in the R scripts
-    under `src/kdomainbench/methods/`, or the CellCharter `spatial_neighbors` call.
+    of the package's `methods/` folder, or the CellCharter `spatial_neighbors` call.
+    `KDB_METHODS_DIR` in a run's `run_info.json` gives the path of that folder.
 
 ## GPU or CPU?
 

@@ -7,6 +7,10 @@ import numpy as np
 import pandas as pd
 
 METRICS = ["ARI", "spARI", "NMI", "FM", "AMI", "Purity", "HOM", "COM", "PAS", "CHAOS", "LISI", "SCS"]
+_BARCODE_COLUMNS = ("spot_id", "cell_id")       # the second is what iSC.MEB writes
+_ACCEPTED = {"clusters": "a run folder, the table from kdb.run or kdb.read_clusters, or a pandas Series indexed by "
+                         "spot barcode",
+             "reference": "an .h5ad file, an AnnData object, a pandas Series indexed by spot barcode or another run"}
 
 
 def read_clusters(path):
@@ -28,7 +32,13 @@ def read_clusters(path):
     FileNotFoundError
         There is no such folder or file, or the run did not finish.
     ValueError
-        The file has no ``cluster`` column, or it is the input ``.h5ad`` file.
+        The file has no ``cluster`` column or no column of barcodes, or it is the input
+        ``.h5ad`` file.
+
+    Notes
+    -----
+    The barcodes are read from the column ``spot_id``, or ``cell_id``, wherever it stands, and
+    else from the first column that is not ``cluster``.
 
     Examples
     --------
@@ -45,31 +55,45 @@ def read_clusters(path):
         if path.name == "cluster_results.csv" and (path.parent / "run_info.json").is_file():
             raise FileNotFoundError(f"{path.parent} has no cluster_results.csv: the run did not finish, "
                                     f"see {path.parent / 'run.log'}")
-        raise FileNotFoundError(f"{path} not found: read_clusters reads one run folder "
-                                f"(<out_root>/<method>/<dataset>_<device>) or its cluster_results.csv. "
-                                f"kdb.load_results(folder)['out_dir'] lists the run folders under a folder")
+        raise FileNotFoundError(f"{path} not found. Give one run folder: kdb.load_results(folder)['out_dir'] "
+                                f"lists them")
     table = pd.read_csv(path, dtype=str)                       # barcodes stay text, also when they look like numbers
-    if "cluster" not in table:
-        raise ValueError(f"no 'cluster' column in {path}")
-    table = table.rename(columns={table.columns[0]: "spot_id"})      # iSC.MEB writes cell_id
+    barcodes = _barcode_column(table)
+    if "cluster" not in table or barcodes is None:
+        raise ValueError(f"{path} needs a column of spot barcodes (spot_id) and a 'cluster' column. "
+                         f"Its columns: {', '.join(table.columns)}")
+    table = table.rename(columns={barcodes: "spot_id"})
     return table[["spot_id", "cluster"]].dropna(subset=["cluster"]).set_index("spot_id")
 
 
-def as_labels(clusters):
-    """The labels of a run as text, indexed by barcode as text, without spots that have none."""
+def _barcode_column(table):
+    """The barcode column of a labels file, chosen as the Notes of read_clusters say. None when there is none."""
+    for name in _BARCODE_COLUMNS:
+        if name in table:
+            return name
+    others = table.columns.drop("cluster", errors="ignore")
+    return others[0] if len(others) else None
+
+
+def as_labels(clusters, argument="clusters"):
+    """The labels of a run as text, indexed by barcode as text, without spots that have none. ``argument``
+    names the caller's argument in the error message."""
     if isinstance(clusters, (str, Path)):
         clusters = read_clusters(clusters)
     if isinstance(clusters, pd.DataFrame) and "cluster" in clusters:
-        barcodes = next((name for name in ("spot_id", "cell_id") if name in clusters), None)
+        barcodes = next((name for name in _BARCODE_COLUMNS if name in clusters), None)
         if barcodes:                                        # the file of a run, read with pandas
             clusters = clusters.set_index(barcodes)
         clusters = clusters["cluster"]
     if not isinstance(clusters, pd.Series):
-        raise TypeError(f"expected the labels of one run (a run folder, or what kdb.run or kdb.read_clusters "
-                        f"returns), not a {type(clusters).__name__}"
+        raise TypeError(f"{argument} must be {_ACCEPTED[argument]}, not a {type(clusters).__name__}"
                         + (" without a 'cluster' column" if isinstance(clusters, pd.DataFrame) else ""))
     labels = clusters.dropna().astype(str)
     labels.index = labels.index.astype(str)
+    if labels.empty:
+        raise ValueError(f"{argument} has no label for any spot")
+    if labels.index.has_duplicates:
+        raise ValueError(f"a spot barcode occurs twice in {argument}: {labels.index[labels.index.duplicated()][0]}")
     return labels
 
 
@@ -103,8 +127,8 @@ def read_obs(h5ad, obsm_key=None):
     if hasattr(h5ad, "obs"):
         adata = h5ad
     else:
-        import anndata as ad
-        adata = ad.read_h5ad(h5ad_file(h5ad), backed="r")
+        import anndata
+        adata = anndata.read_h5ad(h5ad_file(h5ad), backed="r")
     try:
         if obsm_key is None:
             return adata.obs, None
@@ -169,7 +193,8 @@ def evaluate(clusters, reference, reference_key="clusters"):
     ----------
     clusters : pandas.DataFrame or pandas.Series or path
         The run's labels, as returned by [run][kdomainbench.run] or
-        [read_clusters][kdomainbench.read_clusters], or its run folder.
+        [read_clusters][kdomainbench.read_clusters], or its run folder. A table of your own has
+        the barcodes as its index, or in a column ``spot_id``, and the labels in ``cluster``.
     reference : path or anndata.AnnData or pandas.Series or pandas.DataFrame
         The ``.h5ad`` file or AnnData object, the labels from
         [reference_annotation][kdomainbench.reference_annotation], or another run (its labels
@@ -195,7 +220,8 @@ def evaluate(clusters, reference, reference_key="clusters"):
         ``clusters`` or ``reference`` is not one of the types above.
     ValueError
         No spot has both a label and an annotation (the two do not use the same barcodes),
-        a barcode occurs twice, or the file is not an ``.h5ad`` file.
+        ``clusters`` or the annotation has no label at all, a barcode occurs twice, or the file
+        is not an ``.h5ad`` file.
 
     Warns
     -----
@@ -211,33 +237,32 @@ def evaluate(clusters, reference, reference_key="clusters"):
     spots = None
     if isinstance(reference, (str, Path)) and Path(reference).is_dir():
         reference = read_clusters(reference)                # another run
-    elif not isinstance(reference, (pd.Series, pd.DataFrame)):
+    elif isinstance(reference, (str, Path)) or hasattr(reference, "obs"):
         reference = _annotation(reference, reference_key)
         spots = reference.index
-    return _score(as_labels(clusters), as_labels(reference), spots)
+    return _score(as_labels(clusters), as_labels(reference, "reference"), spots)
 
 
 def _score(labels, reference, spots=None, run=None):
     """The scores of evaluate. ``spots``: every barcode of the input file, when the reference is one.
     ``run``: the run folder of the labels, for the warning."""
     from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
-    if labels.index.has_duplicates or reference.index.has_duplicates:
-        raise ValueError("a spot barcode occurs twice in the clusters or in the reference annotation")
     common = labels.index.intersection(reference.index)
     if common.empty:
-        raise ValueError("the clusters and the reference annotation share no spot. "
-                         "Both must be indexed by the same spot barcodes")
-    strangers = 0 if spots is None else len(labels.index.difference(spots.astype(str)))
-    if strangers:
+        raise ValueError(f"the clusters and the reference annotation share no spot. Both must be indexed by the "
+                         f"same spot barcodes (a label is for {labels.index[0]!r}, an annotation for "
+                         f"{reference.index[0]!r})")
+    outside_file = 0 if spots is None else len(labels.index.difference(spots.astype(str)))
+    if outside_file:
         whose = f"labels of {run}" if run else "labels"
-        warnings.warn(f"{strangers} of {len(labels)} {whose} belong to no spot of the input file and are not "
+        warnings.warn(f"{outside_file} of {len(labels)} {whose} belong to no spot of the input file and are not "
                       f"scored: the labels and the file may not use the same spot barcodes", stacklevel=3)
-    scored = reference.loc[common], labels.loc[common]
-    k_estimated, k_reference = labels.nunique(), reference.nunique()
-    return dict(k_estimated=int(k_estimated), k_reference=int(k_reference), k_error=int(k_estimated - k_reference),
-                ARI=round(float(adjusted_rand_score(*scored)), 4),
-                NMI=round(float(normalized_mutual_info_score(*scored)), 4),
-                n_spots_scored=int(len(common)))
+    reference_scored, labels_scored = reference.loc[common], labels.loc[common]
+    k_estimated, k_reference = int(labels.nunique()), int(reference.nunique())
+    return dict(k_estimated=k_estimated, k_reference=k_reference, k_error=k_estimated - k_reference,
+                ARI=round(float(adjusted_rand_score(reference_scored, labels_scored)), 4),
+                NMI=round(float(normalized_mutual_info_score(reference_scored, labels_scored)), 4),
+                n_spots_scored=len(common))
 
 
 def load_results(root="kdb_results", reference_key="clusters", score=True, h5ad=None):
@@ -308,16 +333,18 @@ def load_results(root="kdb_results", reference_key="clusters", score=True, h5ad=
     for info_file in sorted(Path(root).rglob("run_info.json")):
         try:
             info = {"success": False, **json.loads(info_file.read_text())}      # a record made by hand may lack it
-        except ValueError:                      # a record cut short, e.g. by a full disk
+        except (ValueError, TypeError):         # a record cut short, e.g. by a full disk, or not a JSON object
             info = dict(success=False, score_error=f"run_info.json cannot be read: {info_file.parent}")
         info["out_dir"] = str(info_file.parent)
         info.pop("command", None)               # a long list, of no use as a table column
         rows.append(info)
     datasets = sorted({info["dataset"] for info in rows if "dataset" in info})
-    unknown = sorted(set(h5ad) - set(datasets)) if isinstance(h5ad, dict) else []
-    if unknown:
-        raise ValueError(f"h5ad names datasets without a run under {root}: {unknown} (the runs are of {datasets})")
-    if h5ad is not None and not isinstance(h5ad, dict) and len(datasets) > 1:   # one file would score them all
+    if isinstance(h5ad, dict):
+        unknown = sorted(set(h5ad) - set(datasets))
+        if unknown:
+            raise ValueError(f"h5ad names a dataset without a run under {root}: {', '.join(unknown)}. The runs are "
+                             f"of {', '.join(datasets)}")
+    elif h5ad is not None and len(datasets) > 1:    # one file would score them all
         raise ValueError(f"the runs under {root} are of {len(datasets)} datasets ({', '.join(datasets)}): "
                          f"pass h5ad={{dataset: file}}")
     references, unscored = {}, []
@@ -328,12 +355,14 @@ def load_results(root="kdb_results", reference_key="clusters", score=True, h5ad=
             else:
                 file = h5ad or info.get("h5ad")
             try:
+                labels = as_labels(info["out_dir"])
+                info["k_estimated"] = int(labels.nunique())     # also for a record made by hand, which has none
                 if file is None:
                     raise ValueError("run_info.json names no input file")
                 if file not in references:
                     references[file] = _annotation(file, reference_key)
-                info.update(_score(as_labels(read_clusters(info["out_dir"])), as_labels(references[file]),
-                                   references[file].index, info["out_dir"]))
+                info.update(_score(labels, as_labels(references[file], "reference"), references[file].index,
+                                   info["out_dir"]))
             except KeyError as e:               # a file without annotation: no score, and nothing to warn of
                 info["score_error"] = e.args[0]
             except (OSError, ValueError) as e:
@@ -345,8 +374,7 @@ def load_results(root="kdb_results", reference_key="clusters", score=True, h5ad=
                 info.update(metric.drop(["ARI", "NMI"]))                # the same two as evaluate's
     if unscored:
         warnings.warn(f"successful runs without a score: {len(unscored)} (the score_error column says why). "
-                      f"The first: {unscored[0]}. h5ad= names an input file that is elsewhere, and "
-                      f"reference_key= another annotation column", stacklevel=2)
+                      f"The first: {unscored[0]}. Pass h5ad= when the input file is elsewhere", stacklevel=2)
     first = ["method", "dataset", "device_requested", "device_used", "kmax", "k_estimated", "k_reference",
              "k_error", *METRICS, "wall_time_s", "peak_rss_mb", "success", "n_spots_scored", "score_error", "out_dir"]
     table = pd.DataFrame(rows)
@@ -357,7 +385,9 @@ def load_results(root="kdb_results", reference_key="clusters", score=True, h5ad=
     for column in ("k_estimated", "k_reference", "k_error", "n_spots", "n_spots_scored"):
         if column in table:
             table[column] = table[column].astype("Int64")       # integers, also when some runs have none
-    return table[[column for column in first if column in table] + [column for column in table if column not in first]]
+    present = [column for column in first if column in table]
+    others = [column for column in table if column not in first]
+    return table[present + others]
 
 
 def k_accuracy(summary):
@@ -377,7 +407,8 @@ def k_accuracy(summary):
     pandas.DataFrame
         One row per method, best first (smallest mean absolute k error, then highest mean ARI):
         ``runs``, ``mean_abs_k_error``, ``exact_rate`` (fraction of runs with exactly the
-        reference k) and ``mean_ARI``. Empty when no run has a reference annotation.
+        reference k) and ``mean_ARI``, the three rounded to 4 digits. Empty when no run has a
+        reference annotation.
 
     Raises
     ------
@@ -412,5 +443,5 @@ def k_accuracy(summary):
             .groupby("method")
             .agg(runs=("k_error", "size"), mean_abs_k_error=("abs_k_error", "mean"),
                  exact_rate=("exact", "mean"), mean_ARI=("ARI", "mean"))
-            .round({"mean_ARI": 4})
+            .round(4)
             .sort_values(["mean_abs_k_error", "mean_ARI"], ascending=[True, False]))

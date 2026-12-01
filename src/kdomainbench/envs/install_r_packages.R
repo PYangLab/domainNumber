@@ -10,9 +10,9 @@
 args <- commandArgs(trailingOnly = TRUE)
 metrics <- "--metrics" %in% args
 args <- setdiff(args, "--metrics")
-needed <- if (metrics) "4.5" else "4.4"
-if (getRversion() < needed)                 # before a long install that could only fail
-  stop("this R is ", getRversion(), " (", R.home("bin"), "), and the packages need R >= ", needed,
+minimum_r <- if (metrics) "4.5" else "4.4"
+if (getRversion() < minimum_r)              # before a long install that could only fail
+  stop("this R is ", getRversion(), " (", R.home("bin"), "), and the packages need R >= ", minimum_r,
        ". Name another Rscript in ", if (metrics) "KDB_METRICS_RSCRIPT" else "KDB_RSCRIPT")
 if (length(args) > 0) {
   # A separate library is all the R methods see with KDB_R_LIB (plus base R), so a package
@@ -29,7 +29,7 @@ if (length(args) > 0) {
     .libPaths(c(lib, .libPaths()))
   }
 }
-cat("installing missing packages into", lib, "\n")
+cat("R library:", lib, "\n")
 if (is.null(getOption("repos")) || getOption("repos")["CRAN"] %in% c("@CRAN@", NA))
   options(repos = c(CRAN = "https://cloud.r-project.org"))
 
@@ -54,30 +54,31 @@ if (metrics) {
   # SC.MEB was archived on CRAN. 1.1 is its last release.
   archive <- c(SC.MEB = "https://cran.r-project.org/src/contrib/Archive/SC.MEB/SC.MEB_1.1.tar.gz")
 }
-missing <- function(p) p[!vapply(p, requireNamespace, logical(1), quietly = TRUE)]
+absent <- function(packages) packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
 
 if (getOption("Ncpus", 1L) == 1L) options(Ncpus = min(4L, parallel::detectCores()))   # build 4 packages at a time
-todo <- missing(c("remotes", "BiocManager"))
+todo <- absent(c("remotes", "BiocManager"))
 if (length(todo)) install.packages(todo, lib = lib)
 # CRAN and this R's Bioconductor release as one source. DR.SC and PRECAST are on CRAN and need
 # Bioconductor packages, so the two cannot be installed one after the other. And from here on,
 # dependencies come from this release, never a newer one.
 options(repos = BiocManager::repositories())
-todo <- missing(c(cran, bioc))
+todo <- absent(c(cran, bioc))
 if (length(todo)) install.packages(todo, lib = lib)
-if (length(c(github, archive))) {
-  # lisi, SPARK and SC.MEB ask for C++11, which RcppArmadillo >= 15.4 no longer compiles under:
-  # build them as C++14. R_MAKEVARS_USER replaces ~/.R/Makevars, so its lines are kept.
-  user <- Sys.getenv("R_MAKEVARS_USER", "~/.R/Makevars")
-  makevars <- tempfile("Makevars")
-  writeLines(c(if (file.exists(user)) readLines(user), "CXX11STD = -std=gnu++14"), makevars)
-  Sys.setenv(R_MAKEVARS_USER = makevars)
-}
-for (p in missing(names(github))) remotes::install_github(github[[p]], lib = lib, upgrade = "never")
-for (p in missing(names(archive))) remotes::install_url(archive[[p]], lib = lib, upgrade = "never")
+# lisi, SPARK and SC.MEB ask for C++11, which RcppArmadillo >= 15.4 no longer compiles under:
+# build them as C++14. R_MAKEVARS_USER replaces ~/.R/Makevars, so its lines are kept.
+user_makevars <- Sys.getenv("R_MAKEVARS_USER", "~/.R/Makevars")
+makevars <- tempfile("Makevars")
+writeLines(c(if (file.exists(user_makevars)) readLines(user_makevars), "CXX11STD = -std=gnu++14"), makevars)
+Sys.setenv(R_MAKEVARS_USER = makevars)
+for (package in absent(names(github))) remotes::install_github(github[[package]], lib = lib, upgrade = "never")
+for (package in absent(names(archive))) remotes::install_url(archive[[package]], lib = lib, upgrade = "never")
 
-left <- missing(c(cran, bioc, names(github), names(archive)))
-if ("spARI" %in% left)
+still_absent <- absent(c(cran, bioc, names(github), names(archive)))
+for (package in intersect(still_absent, rownames(installed.packages())))
+  message(package, " is installed but does not load: ",
+          tryCatch({loadNamespace(package); ""}, error = conditionMessage))
+if ("spARI" %in% still_absent)
   message("spARI is in Bioconductor from release 3.22 (R 4.5). This R uses release ", BiocManager::version())
-if (length(left)) stop("not installed: ", paste(left, collapse = ", "))
+if (length(still_absent)) stop("not installed: ", paste(still_absent, collapse = ", "))
 cat("all R packages of the kdomainbench", if (metrics) "metrics" else "methods", "are installed\n")
