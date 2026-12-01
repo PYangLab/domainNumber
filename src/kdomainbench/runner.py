@@ -18,13 +18,13 @@ METHODS_DIR = Path(__file__).resolve().parent / "methods"
 # Variables that change what a method does: run_info.json records them (a test checks the list
 # against the method scripts).
 RECORDED_ENV = ("KDB_METHODS_DIR", "CUDA_VISIBLE_DEVICES", "CUDA_DEVICE_ORDER", "R_LIBS", "PRECAST_CORES",
-                "SCMEB_PARALLEL", "SCMEB_CORES", "OMP_NUM_THREADS")
+                "SCMEB_PARALLEL", "SCMEB_CORES", "OMP_NUM_THREADS", "NUMBA_NUM_THREADS")
 # The methods with big_stack recurse deeply in C++ and need an unlimited stack
 _BIG_STACK = ('ulimit -s unlimited 2>/dev/null || echo "[kdomainbench] could not raise the stack limit '
-              '(ulimit -s: $(ulimit -s)); the method may stop with a stack error"; exec "$@"')
+              '(ulimit -s: $(ulimit -s)). The method may stop with a stack error"; exec "$@"')
 
 
-_SPACE_RANGER = ". A Space Ranger folder becomes an .h5ad file as in 'Your own data', step 1"
+_SPACE_RANGER = f". For a Space Ranger folder see {config.DOCS}/how-to/own_data.html"
 
 
 class MethodFailed(RuntimeError):
@@ -39,8 +39,9 @@ class MethodFailed(RuntimeError):
         self.log = log
 
 
-def build_env(method, device, gpu_id):
-    env = config.child_env(method.language)
+def build_env(language, device, gpu_id):
+    """The environment variables of a method process in ``language`` ("R" or "Python") on ``device``."""
+    env = config.child_env(language)
     env["KDB_METHODS_DIR"] = str(METHODS_DIR)
     if device != "gpu":
         env["CUDA_VISIBLE_DEVICES"] = ""
@@ -49,6 +50,14 @@ def build_env(method, device, gpu_id):
         env["CUDA_VISIBLE_DEVICES"] = str(0 if gpu_id is None else gpu_id)
     # else: keep the GPUs a scheduler assigned through CUDA_VISIBLE_DEVICES
     return env
+
+
+def _whole(kmax):
+    """``kmax`` as an int. Raises for a number that is not whole, which int() would cut."""
+    whole = int(float(kmax))
+    if whole != float(kmax):
+        raise ValueError(f"kmax must be a whole number, not {kmax}")
+    return whole
 
 
 def _check_settings(method, kmax, device):
@@ -74,8 +83,8 @@ def _write_packages(interpreter, language, out, env):
         code = ("import importlib.metadata as m; print('\\n'.join(sorted("
                 "{f'{d.metadata[\"Name\"]}=={d.version}' for d in m.distributions()}, key=str.lower)))")
     command = [interpreter, "-e" if language == "R" else "-c", code]
-    with open(out / "packages.txt", "w") as f:
-        subprocess.run(command, cwd=out, env=env, stdout=f, stderr=subprocess.STDOUT)
+    with open(out / "packages.txt", "w") as packages:
+        subprocess.run(command, cwd=out, env=env, stdout=packages, stderr=subprocess.STDOUT)
 
 
 def _launch(command, out, env, verbose):
@@ -122,7 +131,8 @@ def run(method, h5ad, kmax=30, device="cpu", out_root="kdb_results", gpu_id=None
     Parameters
     ----------
     method : str
-        Method name, case-insensitive, from [list_methods][kdomainbench.list_methods].
+        Method name from [list_methods][kdomainbench.list_methods]. Case, dots, dashes and
+        underscores do not count.
     h5ad : str or path
         Input ``.h5ad`` file with raw counts in ``X``. The R methods read ``obs["array_row"]``
         and ``obs["array_col"]``, SpaGCN ``obs["pixel_row"]`` and ``obs["pixel_col"]``, and
@@ -166,7 +176,7 @@ def run(method, h5ad, kmax=30, device="cpu", out_root="kdb_results", gpu_id=None
     Warns
     -----
     UserWarning
-        ``device="gpu"`` for a method without GPU code.
+        ``device="gpu"`` for a method without GPU code, or ``gpu_id`` without ``device="gpu"``.
 
     Notes
     -----
@@ -197,7 +207,7 @@ def run(method, h5ad, kmax=30, device="cpu", out_root="kdb_results", gpu_id=None
     4
     >>> kdb.run("CellCharter", "data/D3_151509_5k.h5ad", device="gpu", gpu_id=0)
     """
-    method, kmax = get_method(method), int(kmax)
+    method, kmax = get_method(method), _whole(kmax)
     _check_settings(method, kmax, device)
     h5ad = h5ad_file(h5ad, _SPACE_RANGER)
     interpreter = config.interpreter(method.env)    # before anything is written: a missing environment leaves no trace
@@ -205,45 +215,52 @@ def run(method, h5ad, kmax=30, device="cpu", out_root="kdb_results", gpu_id=None
     if device == "gpu" and not method.gpu:
         warnings.warn(f"{method.name} has no GPU implementation. It runs on the CPU.", stacklevel=2)
         device_used = "cpu"
+    if gpu_id is not None and device != "gpu":
+        warnings.warn("gpu_id (--gpu-id) is used only with device='gpu' (-d gpu). The method runs on the CPU.",
+                      stacklevel=2)
     if not method.uses_kmax and verbose:
-        print(f"[kdomainbench] note: {method.name} selects k by itself, so kmax={kmax} is not used.")
+        print(f"[kdomainbench] {method.name} selects k by itself and does not use kmax")
 
-    out = _run_dir(out_root, method, h5ad, device).resolve()
-    out.mkdir(parents=True, exist_ok=True)
-    command = [interpreter, str(METHODS_DIR / method.script), *method.argv(str(h5ad), str(out), kmax)]
+    run_dir = _run_dir(out_root, method, h5ad, device).resolve()
+    run_dir.mkdir(parents=True, exist_ok=True)
+    command = [interpreter, str(METHODS_DIR / method.script), *method.argv(str(h5ad), str(run_dir), kmax)]
     if method.gpu:
         command += ["--device", device_used]
     if method.big_stack:
         command = ["bash", "-c", _BIG_STACK, "bash", *command]    # the second "bash" is $0, the rest is "$@"
-    env = build_env(method, device_used, gpu_id)
+    env = build_env(method.language, device_used, gpu_id)
     gpus = env["CUDA_VISIBLE_DEVICES"] if device_used == "gpu" else None
+    recorded_gpu = int(gpus) if gpus and gpus.isdigit() else gpus     # one GPU as a number, several ("0,1") as text
 
     if verbose:
-        print(f"[kdomainbench] {method.name} on {device_used.upper()}{f' (GPU {gpus})' if gpus else ''} -> {out}")
-    log_path, csv, info_path = out / "run.log", out / "cluster_results.csv", out / "run_info.json"
-    for stale in (csv, out / "metric.csv"):     # an earlier run's labels and metrics must not pass for this run's
+        gpu_note = f" (GPU {gpus})" if gpus else ""
+        print(f"[kdomainbench] {method.name} on {device_used.upper()}{gpu_note} -> {run_dir}")
+    log_path, info_path = run_dir / "run.log", run_dir / "run_info.json"
+    clusters_csv = run_dir / "cluster_results.csv"
+    for stale in (clusters_csv, run_dir / "metric.csv"):    # an earlier run's files must not pass for this run's
         stale.unlink(missing_ok=True)
-    _write_packages(interpreter, method.language, out, env)
+    _write_packages(interpreter, method.language, run_dir, env)
     start = time.time()
     info = dict(method=method.name, dataset=h5ad.stem, h5ad=str(h5ad), kmax=kmax,
                 device_requested=device, device_used=device_used,
-                gpu_id=int(gpus) if gpus and gpus.isdigit() else gpus,
+                gpu_id=recorded_gpu,
                 returncode=None, wall_time_s=None, peak_rss_mb=None,
                 started=datetime.fromtimestamp(start).isoformat(timespec="seconds"),
                 kdomainbench=__version__, command=command,
-                env={k: env[k] for k in RECORDED_ENV if k in env}, success=False)
+                env={name: env[name] for name in RECORDED_ENV if name in env}, success=False)
     info_path.write_text(json.dumps(info, indent=2))    # stands as the record if the run is killed
 
-    returncode, rusage = _launch(command, out, env, verbose)
+    returncode, rusage = _launch(command, run_dir, env, verbose)
     wall = time.time() - start
 
     rss_per_mb = 1024 ** 2 if sys.platform == "darwin" else 1024    # ru_maxrss: bytes on macOS, KB on Linux
     info.update(returncode=returncode, wall_time_s=round(wall, 2),
                 peak_rss_mb=round(rusage.ru_maxrss / rss_per_mb, 1))
-    problem = f"exit {returncode}"
-    if returncode == 0:
+    if returncode != 0:
+        problem = f"exit {returncode}"
+    else:
         try:
-            clusters = read_clusters(csv)
+            clusters = read_clusters(clusters_csv)
             problem = "no labels in cluster_results.csv" if clusters.empty else None
         except FileNotFoundError:
             problem = "no cluster_results.csv written"
@@ -251,7 +268,7 @@ def run(method, h5ad, kmax=30, device="cpu", out_root="kdb_results", gpu_id=None
             problem = str(e)
     info["success"] = problem is None
     if info["success"]:
-        info["n_spots"] = int(len(clusters))
+        info["n_spots"] = len(clusters)
         info["k_estimated"] = int(clusters["cluster"].nunique())
     info_path.write_text(json.dumps(info, indent=2))
     if problem:
@@ -279,7 +296,7 @@ def run_all(h5ad, kmax=30, device="cpu", methods=None, out_root="kdb_results", g
         ``"cpu"`` or ``"gpu"``, see [run][kdomainbench.run].
     methods : str or list of str, optional
         Methods to run. Default: all ten. Each one runs again, also when ``out_root``
-        already holds a run of it.
+        already holds a run of it. A method named twice runs once.
     out_root : str or path
         Each method writes to ``<out_root>/<method>/<dataset>_<device>``.
     gpu_id : int or str, optional
@@ -316,8 +333,8 @@ def run_all(h5ad, kmax=30, device="cpu", methods=None, out_root="kdb_results", g
     """
     if isinstance(methods, str):
         methods = [methods]
-    kmax = int(kmax)
-    todo = [get_method(name) for name in (list_methods() if methods is None else methods)]
+    kmax = _whole(kmax)
+    todo = list(dict.fromkeys(get_method(name) for name in (list_methods() if methods is None else methods)))
     for method in todo:                         # before the first method starts, not hours later
         _check_settings(method, kmax, device)
     h5ad = h5ad_file(h5ad, _SPACE_RANGER)
@@ -332,7 +349,7 @@ def run_all(h5ad, kmax=30, device="cpu", methods=None, out_root="kdb_results", g
             problems.append(f"{method.name} failed, see {e.log}")
         except FileNotFoundError as e:          # the method's environment is missing
             print(f"[kdomainbench] {method.name} not run: {e}")
-            problems.append(f"{method.name} not run: {e}")
+            problems.append(f"{method.name} not run: its environment is missing")
     if problems:
         sys.stdout.flush()                      # the warning (stderr) after the methods' output, also in a log file
         warnings.warn(f"{len(problems)} of {len(todo)} methods did not finish:\n  " + "\n  ".join(problems),

@@ -55,16 +55,23 @@ ARI. ARI and NMI compare the domains with the annotated ones
 [`summary_5k.csv`](../assets/summary_5k.csv).
 
 ```python
-kdb.pl.plot_k_estimates(summary)
+ax = kdb.pl.plot_k_estimates(summary)
+ax.set_title("Estimated k on D3_151509_5k (kmax = 30)")
 ```
 
 ![Estimated k of each method on sample 151509, with the reference k of 7 as a dashed line](../assets/k_estimates.png){ width="620" }
 
 Blue dots are below the reference k and red ones above. A dot on it would be green.
 
+Each figure sorts the methods its own way. `order=` takes a list of method names and gives
+them one order, for example `kdb.pl.plot_k_estimates(summary, order=list(best_first))`.
+
 ## 4. The domains on the tissue
 
 ```python
+# results is what run_all returned. In a later session, name the run folders instead:
+# ok = summary[summary["success"]]
+# results = dict(zip(ok["method"], ok["out_dir"]))
 fig = kdb.pl.plot_spatial_grid(results, h5ad, ncols=5)
 ```
 
@@ -90,6 +97,22 @@ kdb.pl.plot_metrics(summary)
 A darker bar is a better rank among the ten methods
 ([Evaluate a run](evaluate.md#plot-the-metrics) explains the figure).
 
+## Compare two settings
+
+A run replaces the earlier run of its method, dataset and device, so runs with another setting
+go to another results folder. The `kmax`, `device_requested` and `device_used` columns tell them
+apart:
+
+```python
+import pandas as pd
+
+kdb.run_all(h5ad, kmax=20, out_root="bench_kmax20/")
+both = pd.concat([kdb.load_results("bench/"), kdb.load_results("bench_kmax20/")])
+for kmax, runs in both.groupby("kmax"):
+    print(f"kmax = {kmax}", kdb.k_accuracy(runs), sep="\n")
+    kdb.pl.plot_k_estimates(runs, order=list(best_first)).set_title(f"kmax = {kmax}")
+```
+
 ## From the shell
 
 ```bash title="terminal"
@@ -99,4 +122,5 @@ kdomainbench summarize bench/ --csv summary.csv --plot k.png
 ```
 
 The first command runs the methods one after another, and the second needs the metric packages
-([Installation](../installation.md#the-metric-packages)).
+([Installation](../installation.md#the-metric-packages)). The maps of the domains and the figure
+of the metrics are drawn from Python.

@@ -6,12 +6,12 @@
   kdomainbench metrics                        the twelve metrics of the paper for every run
   kdomainbench summarize --csv summary.csv    the runs, scored against the reference annotation
 
-Exit status: 0 done, 1 an environment, a method or a metric failed, a file is missing or a value
-cannot be used (an unknown method, a kmax out of range), 2 the command line cannot be parsed.
+Exit status: 0 done, 1 an error, 2 the command line cannot be parsed.
 
 Documentation: https://pyanglab.github.io/domainNumber/
 """
 import argparse
+import json
 import os
 import re
 import shlex
@@ -27,17 +27,18 @@ import numpy as np
 import pandas as pd
 
 from . import __version__, config
-from .paper_metrics import METRICS, MetricsFailed, metrics
+from .paper_metrics import MetricsFailed, metrics
 from .plotting import plot_k_estimates
 from .registry import METHODS, get_method
-from .results import k_accuracy, load_results
+from .results import METRICS, k_accuracy, load_results
 from . import runner
 
 
 def _methods(_):
     print(f"{'method':<12}{'language':<9}{'env':<11}{'GPU':<5}uses kmax")
     for method in METHODS.values():
-        gpu, uses_kmax = "yes" if method.gpu else "-", "yes" if method.uses_kmax else "no (auto)"
+        gpu = "yes" if method.gpu else "-"
+        uses_kmax = "yes" if method.uses_kmax else "no (auto)"
         print(f"{method.name:<12}{method.language:<9}{method.env:<11}{gpu:<5}{uses_kmax}")
 
 
@@ -49,11 +50,16 @@ _CHECKS = {
     "r": """args <- commandArgs(trailingOnly = TRUE)
 packages <- strsplit(args[2], ",")[[1]]
 absent <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
+broken <- intersect(absent, rownames(installed.packages()))
 shown <- c("PRECAST", "SC.MEB", "BayesSpace", "DR.SC", "iSC.MEB", "zellkonverter")
 for (package in setdiff(intersect(shown, packages), absent))
   cat(package, as.character(packageVersion(package)), "\n")
+if (length(broken)) stop("R packages that are installed but do not load: ", paste0(broken, " (", vapply(
+  broken, function(package) tryCatch({loadNamespace(package); ""}, error = conditionMessage), ""), ")",
+  collapse = ", "))
 if (length(absent)) stop("missing R packages: ", paste(absent, collapse = ", "),
-                         ". Install them with 'kdomainbench install r' (", args[3], ")")
+                         ". Install them with 'kdomainbench install r', or set KDB_R_LIB to the library that ",
+                         "holds them (", args[3], ")")
 x <- suppressMessages(zellkonverter::readH5AD(args[1]))
 cat("reads .h5ad files:", ncol(x), "spots\n")""",
 }
@@ -64,57 +70,69 @@ _NEEDS_GPU = {
 }
 
 
+_LINUX_ONLY = "the methods and their environments are for Linux (x86-64). Finished runs can be scored and " \
+              "plotted on this system"
+
+
 def _install(args):
     parts = list(dict.fromkeys(args.part or ["py", "spatialde", "r"]))
     unknown = [part for part in parts if part not in ("py", "spatialde", "r", "metrics")]
     if unknown:
         sys.exit(f"kdomainbench: error: install takes py, spatialde, r or metrics, not {', '.join(unknown)}")
-    folder = os.environ.get("KDB_ENVS_DIR") and config.from_here(os.environ["KDB_ENVS_DIR"])
+    if sys.platform != "linux":
+        sys.exit(f"kdomainbench: error: {_LINUX_ONLY}")
+    envs_dir = os.environ.get("KDB_ENVS_DIR")
+    if envs_dir:
+        envs_dir = config.from_here(envs_dir)
     script = str(config.ENV_FILES / "install_r_packages.R")
-    steps = []                                  # every command is settled before the first one runs
+    steps, r_library = [], None                 # every command is settled before the first one runs
     for part in parts:
         if part in config.DEFAULT_ENV_NAMES:
-            try:                                # creating it again would overwrite it, or ask to
-                print(f"[kdomainbench] {part} is there already: {config.interpreter(part)}")
-                continue
+            try:
+                existing = config.interpreter(part)
             except FileNotFoundError:
-                pass
-            conda = next((found for name in (os.environ.get("CONDA"), "mamba", "conda")
-                          if name and (found := shutil.which(name))), None)
+                existing = None
+            if existing:                        # conda would overwrite it, or stop to ask
+                print(f"[kdomainbench] {part} is there already: {existing}")
+                continue
+            conda = shutil.which("mamba") or shutil.which("conda")
+            if os.environ.get("CONDA"):
+                conda = shutil.which(os.environ["CONDA"]) or conda
             if not conda:
-                sys.exit("kdomainbench: error: conda or mamba not found on PATH: load it (for example 'module "
-                         "load conda'), install Miniforge from https://conda-forge.org/download/ and open a new "
-                         "terminal, or set CONDA=/path/to/conda")
+                sys.exit("kdomainbench: error: conda or mamba not found on PATH: load its module, install Miniforge "
+                         "(https://conda-forge.org/download/), or set CONDA=/path/to/conda")
             name = config.DEFAULT_ENV_NAMES[part]
-            target = ["-p", os.path.join(folder, name)] if folder else ["-n", name]
-            # as a method runs: pip must not count the packages of ~/.local or PYTHONPATH as installed
+            target = ["-p", os.path.join(envs_dir, name)] if envs_dir else ["-n", name]
+            # without ~/.local and PYTHONPATH, whose packages pip would count as installed
             steps.append((part, [conda, "env", "create", *target, "-f", str(config.ENV_FILES / f"{name}.yml")],
                           config.child_env("Python")))
         else:
-            # as the code runs: a second R for the metrics does not get KDB_R_LIB
-            own_r = part == "metrics" and config.configured("metrics")
-            library = None if own_r else config.r_lib()
-            steps.append((part, [config.interpreter(part if part == "metrics" else "r"), script,
-                                 *(["--metrics"] if part == "metrics" else []), *([library] if library else [])],
-                          config.child_env("R", r_library=not own_r)))
+            for_metrics = part == "metrics"
+            library = config.r_lib(metrics=for_metrics)
+            r_library = r_library or library
+            steps.append((part, [config.interpreter(part), script,
+                                 *(["--metrics"] if for_metrics else []), *([library] if library else [])],
+                          config.child_env("R", metrics=for_metrics)))
     for part, command, env in steps:
         print("[kdomainbench] " + shlex.join(command), flush=True)
         if subprocess.run(command, env=env).returncode:
             sys.exit(f"kdomainbench: error: installing {part} failed")
-    if folder:
-        print(f"[kdomainbench] keep KDB_ENVS_DIR={folder} set: kdomainbench looks for the environments there")
+    if envs_dir:
+        print(f"[kdomainbench] keep KDB_ENVS_DIR={envs_dir} set: kdomainbench looks for the environments there")
+    if r_library:
+        print(f"[kdomainbench] keep KDB_R_LIB={r_library} set: the R methods look for their packages there")
 
 
 def _r_packages():
     """Every package the R method scripts load: library(x), x::f and Rcpp::depends(x)."""
     names = set()
-    for f in runner.METHODS_DIR.rglob("*"):
-        if f.suffix == ".R":
-            text = f.read_text()
+    for script in runner.METHODS_DIR.rglob("*"):
+        if script.suffix == ".R":
+            text = script.read_text()
             names.update(re.findall(r"^[^#\n]*\b(?:library|require)\(\"?([A-Za-z][\w.]*)", text, flags=re.M))
             names.update(re.findall(r"^[^#\n]*?\b([A-Za-z][\w.]*)::", text, flags=re.M))
-        elif f.suffix == ".cpp":
-            names.update(re.findall(r"Rcpp::depends\((\w+)\)", f.read_text()))
+        elif script.suffix == ".cpp":
+            names.update(re.findall(r"Rcpp::depends\((\w+)\)", script.read_text()))
     return sorted(names)
 
 
@@ -136,17 +154,22 @@ def _check(args):
                            f"{config.DOCS}/installation.html"]
             else:
                 command = [interpreter, "-c", code + (_NEEDS_GPU[key] if args.gpu else "")]
-            method = next(method for method in METHODS.values() if method.env == key)    # any method of it
-            env = runner.build_env(method, "gpu" if args.gpu else "cpu", args.gpu_id)
+            env = runner.build_env("R" if key == "r" else "Python", "gpu" if args.gpu else "cpu", args.gpu_id)
             done = subprocess.run(command, env=env, capture_output=True, text=True)
-            if done.returncode in (0, _NO_GPU):
-                lines = done.stdout.strip().splitlines() + (["no GPU visible"] if done.returncode else [])
-            else:
-                lines = done.stdout.strip().splitlines() + ["FAILED"] + done.stderr.strip().splitlines()[-3:]
+            lines = done.stdout.strip().splitlines()
+            if done.returncode == _NO_GPU:
+                lines.append("no GPU visible")
+            elif done.returncode:
+                errors = done.stderr.strip().splitlines()
+                error_line = next((i for i, line in enumerate(errors) if line.startswith("Error")), None)
+                # R's message from its "Error" line on, else the last three lines of a Python traceback
+                lines += ["FAILED"] + (errors[-3:] if error_line is None else errors[error_line:])
             print(f"[{key}] {interpreter}\n    " + "\n    ".join(lines))
             passed &= done.returncode == 0
         if args.metrics:
             passed &= _check_metrics(Path(scratch))
+    if not passed and sys.platform != "linux":
+        print(f"[kdomainbench] {_LINUX_ONLY}")
     sys.exit(0 if passed else 1)
 
 
@@ -173,23 +196,25 @@ def _check_metrics(scratch):
 
 
 def _run(args):
-    everything = [name.lower() for name in args.method] == ["all"]
-    # each method once, under its own name: the count below needs it
-    methods = None if everything else list(dict.fromkeys(get_method(name).name for name in args.method))
-    done = runner.run_all(args.input, kmax=args.kmax, device=args.device, methods=methods,
-                          out_root=args.out, gpu_id=args.gpu_id)
-    if len(done) < len(methods or METHODS):      # run_all's warning has named them
+    if "all" in [name.lower() for name in args.method]:
+        methods = None                              # run_all's default: all ten
+    else:                                           # each method once, under its own name: the count below needs it
+        methods = list(dict.fromkeys(get_method(name).name for name in args.method))
+    finished = runner.run_all(args.input, kmax=args.kmax, device=args.device, methods=methods,
+                              out_root=args.out, gpu_id=args.gpu_id)
+    asked = len(METHODS) if methods is None else len(methods)
+    if len(finished) < asked:                       # run_all's warning has named the others
         sys.exit(1)
 
 
 def _inputs(args):
     """``--h5ad`` files as ``{dataset: file}``: each scores the runs of the dataset of its name."""
-    return {Path(f).stem: f for f in args.h5ad or []}
+    return {Path(file).stem: file for file in args.h5ad or []}
 
 
 def _metrics(args):
     files = _inputs(args)
-    # h5ad= for its checks: a missing file, a name without a run
+    # h5ad= is passed only to be checked: a missing file, a dataset without a run
     runs = load_results(args.root, score=False, h5ad=files)
     runs = runs[runs["success"].astype(bool)]
     if runs.empty:
@@ -197,7 +222,8 @@ def _metrics(args):
     rows, failed = {}, []
     for run in runs.itertuples():
         name = os.path.relpath(run.out_dir, args.root)        # unique, also for two runs of one method
-        print(f"[kdomainbench] metrics of {name}", flush=True)
+        cached = Path(run.out_dir, "metric.csv").exists() and not args.force
+        print(f"[kdomainbench] {'reading metric.csv of' if cached else 'computing the metrics of'} {name}", flush=True)
         try:
             rows[name] = metrics(run.out_dir, h5ad=files.get(run.dataset), recompute=args.force)
         except (MetricsFailed, FileNotFoundError) as e:
@@ -211,26 +237,38 @@ def _metrics(args):
 
 def _summarize(args):
     with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message="successful runs without a score")    # listed below, each one
+        # summarize prints each reason itself, below
+        warnings.filterwarnings("ignore", message="successful runs without a score")
         summary = load_results(args.root, reference_key=args.reference_key, h5ad=_inputs(args))
     if summary.empty:
         sys.exit(f"kdomainbench: error: no run under {args.root!r} (looked for run_info.json files)")
-    shown = ["method", "dataset", "device_used", "k_estimated", "k_reference", "k_error", "ARI", "NMI",
+    shown = ["method", "dataset", "device_used", "kmax", "k_estimated", "k_reference", "k_error", "ARI", "NMI",
              "wall_time_s", "peak_rss_mb", "success"]                # the CSV has every column
     print(summary[shown].to_string(index=False))
+    failed = summary.loc[~summary["success"].astype(bool), "out_dir"]
+    if len(failed):
+        print(f"failed ({len(failed)} of {len(summary)}): {', '.join(failed)}")
     for reason, n in summary["score_error"].dropna().value_counts().items():
         print(f"not scored ({n} of {len(summary)}): {reason}")
     if summary["score_error"].notna().any():
         print("--h5ad FILE gives an input file that is elsewhere, --reference-key COLUMN another annotation column")
+    written = []
     if args.csv:
-        summary.to_csv(args.csv, index=False)
-    if not summary["success"].any():
-        sys.exit(f"kdomainbench: error: no successful run under {args.root!r}")
-    if args.plot:
+        table = summary
+        if "env" in table:                      # as JSON, which R and other tools read back
+            table = table.assign(env=table["env"].map(lambda env: json.dumps(env) if isinstance(env, dict) else env))
+        table.to_csv(args.csv, index=False)
+        written.append(args.csv)
+    if args.plot and summary["success"].any():
         matplotlib.use("Agg")
         plot_k_estimates(summary).figure.savefig(args.plot, dpi=150, bbox_inches="tight")
+        written.append(args.plot)
     if summary["k_error"].notna().any():    # else the lines above say why no run was scored
         print("\n" + k_accuracy(summary).to_string())
+    for file in written:
+        print(f"[kdomainbench] wrote {file}")
+    if not summary["success"].any():
+        sys.exit(f"kdomainbench: error: no successful run under {args.root!r}")
 
 
 def parser():
@@ -246,8 +284,8 @@ def parser():
 
     install = commands.add_parser(
         "install", help="create the conda environments and install the R packages",
-        description="Create the two conda environments and install the R packages, from the files that come "
-                    "with the package. With KDB_ENVS_DIR set, the environments go to that folder. With "
+        description="Create the two conda environments and install the R packages, on Linux (x86-64), from the "
+                    "files that come with the package. With KDB_ENVS_DIR set, the environments go to that folder. With "
                     "KDB_R_LIB set, the R packages go to that library.")
     install.add_argument("part", nargs="*", metavar="{py,spatialde,r,metrics}",
                          help="what to install: the conda environment kdb_py (py) or kdb_spatialde (spatialde), "
@@ -271,7 +309,8 @@ def parser():
         description="Run methods on an .h5ad file, one after another, each into its own run folder. "
                     "Exits 1 when a method did not finish.")
     run.add_argument("-m", "--method", nargs="+", required=True, metavar="METHOD",
-                     help="method names as 'kdomainbench methods' prints them (case-insensitive), or 'all'")
+                     help="method names as 'kdomainbench methods' prints them (case, dots, dashes and "
+                          "underscores do not count), or 'all' for all ten")
     run.add_argument("-i", "--input", required=True, metavar="FILE", help="input .h5ad file")
     run.add_argument("-k", "--kmax", type=int, default=30,
                      help="largest number of domains a method may consider, at least 2 (default: %(default)s). "

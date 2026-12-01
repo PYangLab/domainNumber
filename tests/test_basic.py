@@ -88,7 +88,6 @@ def test_every_setting_a_method_script_reads_is_recorded():
 def test_registry():
     assert len(kdb.list_methods()) == 10
     assert kdb.list_methods(gpu_only=True) == ["CellCharter", "DeepST", "SpatialDE2"]
-    assert get_method("iscmeb").name == "iSC.MEB"
     with pytest.raises(ValueError):
         get_method("nope")
 
@@ -116,25 +115,24 @@ def test_an_interpreter_named_by_a_relative_path_is_made_absolute(tmp_path, monk
 def test_a_missing_environment_names_the_command_and_the_page(monkeypatch):
     monkeypatch.delenv("KDB_PY_PYTHON", raising=False)
     monkeypatch.setattr(config, "_env_dirs", lambda: [])
-    with pytest.raises(FileNotFoundError, match="'kdomainbench install py' .*domainNumber/installation.html"):
+    with pytest.raises(FileNotFoundError, match="'kdomainbench install py', or set KDB_ENVS_DIR to the folder that "
+                                                "holds it .*domainNumber/installation.html"):
         config.interpreter("py")
 
 
 def test_device_env(monkeypatch):
-    m = get_method("DeepST")
     monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
-    assert runner.build_env(m, "cpu", None)["CUDA_VISIBLE_DEVICES"] == ""
-    env = runner.build_env(m, "gpu", None)                 # nothing assigned: GPU 0
+    assert runner.build_env("Python", "cpu", None)["CUDA_VISIBLE_DEVICES"] == ""
+    env = runner.build_env("Python", "gpu", None)                 # nothing assigned: GPU 0
     assert env["CUDA_VISIBLE_DEVICES"] == "0" and env["CUDA_DEVICE_ORDER"] == "PCI_BUS_ID"
-    assert runner.build_env(m, "gpu", 2)["CUDA_VISIBLE_DEVICES"] == "2"
+    assert runner.build_env("Python", "gpu", 2)["CUDA_VISIBLE_DEVICES"] == "2"
 
 
 def test_gpu_assigned_by_a_scheduler_is_kept(monkeypatch):
-    m = get_method("DeepST")
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "3")
-    assert runner.build_env(m, "gpu", None)["CUDA_VISIBLE_DEVICES"] == "3"
-    assert runner.build_env(m, "gpu", 1)["CUDA_VISIBLE_DEVICES"] == "1"    # an explicit choice wins
-    assert runner.build_env(m, "cpu", None)["CUDA_VISIBLE_DEVICES"] == ""
+    assert runner.build_env("Python", "gpu", None)["CUDA_VISIBLE_DEVICES"] == "3"
+    assert runner.build_env("Python", "gpu", 1)["CUDA_VISIBLE_DEVICES"] == "1"    # an explicit choice wins
+    assert runner.build_env("Python", "cpu", None)["CUDA_VISIBLE_DEVICES"] == ""
 
 
 def test_environment_next_to_the_running_one_is_found(tmp_path, monkeypatch):
@@ -425,6 +423,7 @@ def _install_calls(monkeypatch, tmp_path, tools=("mamba", "conda"), existing=())
     """What ``kdomainbench install`` would run: every (command, environment), with no conda environment there
     but those of ``existing`` and with these tools on PATH."""
     calls = []
+    monkeypatch.setattr(sys, "platform", "linux")           # the environments are created on Linux only
     monkeypatch.setattr(subprocess, "run", lambda command, env: calls.append((command, env)) or types.SimpleNamespace(returncode=0))
 
     def interpreter(key):
@@ -568,14 +567,6 @@ def test_read_clusters_and_evaluate(tmp_path):
     assert res["k_estimated"] == 2 and res["k_error"] == 0 and res["ARI"] == 1.0
 
 
-def test_evaluate_rejects_runs_that_share_no_spot():
-    """Mismatched barcodes are an error, not a perfect score on zero spots."""
-    clusters = pd.DataFrame({"cluster": ["1", "1", "2"]}, index=["a-1", "b-1", "c-1"])
-    reference = pd.Series(["x", "x", "y"], index=["a", "b", "c"])
-    with pytest.raises(ValueError, match="share no spot"):
-        kdb.evaluate(clusters, reference)
-
-
 def test_labels_of_spots_the_file_does_not_have_are_reported(tmp_path):
     """A partial barcode match is scored on the shared spots, and said."""
     adata = _sample(tmp_path / "s.h5ad")
@@ -607,12 +598,6 @@ def test_a_file_without_annotation_is_scored_by_no_one_and_warns_no_one(tmp_path
         warnings.simplefilter("error", UserWarning)
         summary = kdb.load_results(tmp_path / "runs")
     assert "no reference annotation" in summary.loc[0, "score_error"] and summary.loc[0, "k_estimated"] == 2
-
-
-def test_evaluate_rejects_duplicate_barcodes():
-    labels = pd.Series(["1", "1", "2"], index=["a", "a", "b"])
-    with pytest.raises(ValueError, match="occurs twice"):
-        kdb.evaluate(labels, pd.Series(["x", "y"], index=["a", "b"]))
 
 
 def test_barcodes_that_look_like_numbers_are_matched(tmp_path):
@@ -702,7 +687,7 @@ def test_natural_inputs_are_accepted(tmp_path):
         kdb.read_clusters(tmp_path / "s.h5ad")
     with pytest.raises(FileNotFoundError, match="not a run folder"):
         kdb.metrics(tmp_path)
-    with pytest.raises(FileNotFoundError, match="reads one run folder"):    # the results folder, not a run folder
+    with pytest.raises(FileNotFoundError, match="Give one run folder"):    # the results folder, not a run folder
         kdb.read_clusters(tmp_path / "runs")
     failed = _finished_run(tmp_path / "runs", tmp_path / "s.h5ad", method="SC.MEB", success=False)
     (failed / "cluster_results.csv").unlink()                               # as a run that stopped leaves it
@@ -845,7 +830,9 @@ def test_cli_summarize(tmp_path, capsys):
         cli.main(["summarize", str(tmp_path / "runs"), "--csv", str(tmp_path / "out" / "t.csv")])
     _finished_run(tmp_path / "failed", tmp_path / "s.h5ad", success=False)
     with pytest.raises(SystemExit, match="no successful run"):    # also before the plot is attempted
-        cli.main(["summarize", str(tmp_path / "failed"), "--plot", str(tmp_path / "k2.png")])
+        cli.main(["summarize", str(tmp_path / "failed"), "--plot", str(tmp_path / "k2.png"),
+                  "--csv", str(tmp_path / "f.csv")])
+    assert capsys.readouterr().out.endswith(f"wrote {tmp_path / 'f.csv'}\n") and not (tmp_path / "k2.png").exists()
 
 
 def test_the_docs_checker_keeps_the_real_run_of_a_fast_method(tmp_path, monkeypatch):
@@ -874,3 +861,221 @@ def test_the_cli_page_names_every_option():
         for action in sub._actions:
             for option in action.option_strings or [action.dest]:
                 assert option in ("-h", "--help") or f"`{option}" in sections[name], (name, option)
+
+
+# ----- from the user tests of December 2026 -----
+
+def _uneven_sample(path):
+    """Four spots of x and two of y, so that labels in another row order are another partition by position."""
+    adata = _sample(path)
+    adata.obs["clusters"] = ["x"] * 4 + ["y"] * 2
+    adata.write_h5ad(path)
+    return adata, pd.Series(["a"] * 4 + ["b"] * 2, index=adata.obs_names)
+
+
+def test_labels_are_matched_to_spots_by_barcode_not_by_row(tmp_path):
+    adata, labels = _uneven_sample(tmp_path / "s.h5ad")
+    assert kdb.evaluate(labels.iloc[::-1], tmp_path / "s.h5ad")["ARI"] == 1.0
+    ax = kdb.pl.plot_spatial(labels.iloc[::-1].drop("s0"), adata)       # a first, then b, each on its own spots
+    drawn = [collection.get_offsets().tolist() for collection in ax.collections]
+    assert drawn == [adata.obsm["spatial"][1:4].tolist(), adata.obsm["spatial"][4:].tolist()]
+    grid = kdb.pl.plot_spatial_grid({"A": labels.iloc[::-1].drop("s0")}, adata)       # the grid draws them itself
+    assert [collection.get_offsets().tolist() for collection in grid.axes[0].collections] == drawn
+
+
+def test_a_method_that_exits_with_an_error_fails_and_stays_on_record(tmp_path, monkeypatch):
+    h5ad = _fake_method(tmp_path, monkeypatch, WRITE.format("spot_id,cluster\na,0\n") + "print('boom')\nsys.exit(3)\n")
+    with pytest.raises(kdb.MethodFailed, match=r"failed \(exit 3\), see .*run\.log\n(.|\n)*boom"):
+        kdb.run("SpaGCN", h5ad, out_root=tmp_path / "o", verbose=False)
+    info = json.loads((tmp_path / "o" / "SpaGCN" / "x_cpu" / "run_info.json").read_text())
+    assert info["returncode"] == 3 and not info["success"] and "k_estimated" not in info
+
+
+@pytest.mark.parametrize("header, rows", [("spot_id,cluster", "s{i},{v}"), (",spot_id,cluster", "{i},s{i},{v}"),
+                                          ("cluster,spot_id", "{v},s{i}"), ("cell_id,cluster", "s{i},{v}"),
+                                          ("barcode,cluster", "s{i},{v}"), (",cluster", "s{i},{v}"),
+                                          (",rank,cluster", "s{i},{i},{v}"), ('"","cluster"', '"s{i}","{v}"')])
+def test_the_barcode_column_of_a_labels_file_is_found(tmp_path, header, rows):
+    """spot_id or cell_id wherever it stands, else the first column, also without a name (as pandas and R write
+    a table indexed by barcode). In a table in memory, only a column of that name replaces the index."""
+    _uneven_sample(tmp_path / "s.h5ad")
+    file = tmp_path / "cluster_results.csv"
+    file.write_text(header + "\n" + "".join(rows.format(i=i, v="a" if i < 4 else "b") + "\n" for i in range(6)))
+    assert kdb.read_clusters(file).index.tolist() == [f"s{i}" for i in range(6)]
+    assert kdb.evaluate(file, tmp_path / "s.h5ad")["ARI"] == 1.0
+    if "_id" in header:
+        assert kdb.evaluate(pd.read_csv(file), tmp_path / "s.h5ad")["ARI"] == 1.0
+    else:
+        with pytest.raises(ValueError, match="share no spot.*a label is for '0'"):
+            kdb.evaluate(pd.read_csv(file), tmp_path / "s.h5ad")
+
+
+def test_a_table_of_labels_is_matched_by_its_index_whatever_its_other_columns(tmp_path):
+    """Barcodes that are numbers, labels in the row order of the file, and a second column of numbers."""
+    adata, labels = _uneven_sample(tmp_path / "s.h5ad")
+    adata.obs_names = [str(i) for i in range(6)]
+    table = pd.DataFrame({"cluster": labels.to_numpy(), "rank": [5, 4, 3, 2, 1, 0]})
+    assert kdb.evaluate(table, adata)["ARI"] == 1.0
+    assert kdb.evaluate(table[table["rank"] != 5], adata)["n_spots_scored"] == 5      # also after a filter
+
+
+def test_a_run_without_any_label_is_listed_and_not_scored(tmp_path):
+    adata = _sample(tmp_path / "s.h5ad")
+    labels = pd.Series(list("aaabbb"), index=adata.obs_names)
+    with pytest.raises(ValueError, match="clusters has no label for any spot"):
+        kdb.evaluate(labels.iloc[:0], adata)
+    _finished_run(tmp_path / "runs", tmp_path / "s.h5ad", method="Good")
+    for method, text in (("Header", "spot_id,cluster\n"), ("Blank", "spot_id,cluster\ns0,\ns1,\n")):
+        run = _finished_run(tmp_path / "runs", tmp_path / "s.h5ad", method=method)
+        (run / "cluster_results.csv").write_text(text)
+        (run / "run_info.json").write_text(json.dumps(dict(method=method, dataset="s", h5ad=str(tmp_path / "s.h5ad"),
+                                                           success=True)))
+    with pytest.warns(UserWarning, match="successful runs without a score: 2 .*clusters has no label"):
+        summary = kdb.load_results(tmp_path / "runs").set_index("method")
+    assert summary.loc["Good", "ARI"] == 1.0 and summary["k_estimated"].isna().tolist() == [True, False, True]
+    cli.main(["summarize", str(tmp_path / "runs")])             # the tables, not a traceback
+
+
+def test_wrong_labels_say_which_argument_and_which_barcode(tmp_path):
+    adata, labels = _uneven_sample(tmp_path / "s.h5ad")
+    (tmp_path / "cluster_results.csv").write_text("cluster\na\n")
+    with pytest.raises(ValueError, match="needs a column of spot barcodes .* Its columns: cluster"):
+        kdb.read_clusters(tmp_path / "cluster_results.csv")
+    twice = pd.concat([labels, labels.iloc[:1]])
+    for call in (lambda: kdb.evaluate(twice, adata), lambda: kdb.pl.plot_spatial(twice, adata)):
+        with pytest.raises(ValueError, match="a spot barcode occurs twice in clusters: s0"):
+            call()
+    for wrong in (list(labels), adata.obs, None):
+        with pytest.raises(TypeError, match="reference must be an .h5ad file, an AnnData object, a pandas Series"):
+            kdb.evaluate(labels, wrong)
+    with pytest.raises(ValueError, match="a label is for 'q0', an annotation for 's0'"):
+        kdb.evaluate(labels.set_axis([f"q{i}" for i in range(6)]), adata)
+    adata.obs["empty"] = np.nan
+    with pytest.raises(ValueError, match="reference has no label for any spot"):
+        kdb.evaluate(labels, adata, reference_key="empty")
+    with pytest.raises(TypeError, match="^B: clusters must be a run folder"):
+        kdb.pl.plot_spatial_grid({"A": labels, "B": [1, 2]}, adata)
+    with pytest.raises(ValueError, match=r"^(?!A: ).*notes.txt is not an .h5ad file"):    # about the file, not about A
+        (tmp_path / "notes.txt").touch()
+        kdb.pl.plot_spatial_grid({"A": labels}, tmp_path / "notes.txt")
+    assert len(kdb.pl.plot_spatial_grid({"A": labels, "B": labels}, adata).axes) == 2     # no empty panels
+    (tmp_path / "utf16.csv").write_text("spot_id,cluster\ns0,a\n", encoding="utf-16")
+    with pytest.raises(ValueError, match="^B: .*codec can't decode"):                # the true error, under the run's name
+        kdb.pl.plot_spatial_grid({"A": labels, "B": tmp_path / "utf16.csv"}, adata)
+    with pytest.raises(ValueError, match="^B: no label belongs to a spot"):
+        kdb.pl.plot_spatial_grid({"A": labels, "B": labels.set_axis([f"q{i}" for i in range(6)])}, adata)
+    with pytest.raises(ValueError, match="ncols must be at least 1"):
+        kdb.pl.plot_spatial_grid({"A": labels}, adata, ncols=0)
+
+
+def test_a_record_made_by_hand_gets_its_k_from_its_labels(tmp_path):
+    """Also on a file without an annotation, where nothing is scored."""
+    adata = _sample(tmp_path / "s.h5ad")
+    del adata.obs["clusters"]
+    adata.write_h5ad(tmp_path / "s.h5ad")
+    run = _finished_run(tmp_path / "runs", tmp_path / "s.h5ad", method="MyTool")
+    (run / "run_info.json").write_text(json.dumps(dict(method="MyTool", dataset="s", h5ad=str(tmp_path / "s.h5ad"),
+                                                       success=True)))
+    broken = tmp_path / "runs" / "Broken" / "s_cpu"
+    broken.mkdir(parents=True)
+    (broken / "run_info.json").write_text("[]")                 # JSON, but not a record
+    summary = kdb.load_results(tmp_path / "runs")
+    mine = summary.set_index("method").loc["MyTool"]
+    assert mine["k_estimated"] == 2 and mine["score_error"].startswith("no reference")
+    assert summary["score_error"].str.contains("cannot be read").sum() == 1
+    assert kdb.pl.plot_k_estimates(summary).collections[0].get_offsets().tolist() == [[2.0, 0.0]]
+
+
+def test_method_names_are_looked_up_without_case_and_punctuation(tmp_path, monkeypatch):
+    assert [get_method(name).name for name in ("sc_meb", "dr-sc", "ISC.MEB", "iscmeb", "spatialde")] == \
+        ["SC.MEB", "DR.SC", "iSC.MEB", "iSC.MEB", "SpatialDE2"]
+    assert get_method(get_method("SpaGCN")).name == "SpaGCN"            # a Method record names itself
+    started = []
+    monkeypatch.setattr(runner, "run", lambda name, h5ad, **settings: started.append(name))
+    (tmp_path / "x.h5ad").touch()
+    kdb.run_all(tmp_path / "x.h5ad", methods=["SpaGCN", "spagcn", "DR.SC", "drsc"])
+    assert started == ["SpaGCN", "DR.SC"]                               # a method named twice runs once
+
+
+def test_settings_that_would_be_changed_silently_are_reported(tmp_path, monkeypatch):
+    h5ad = _fake_method(tmp_path, monkeypatch, WRITE.format("spot_id,cluster\na,0\nb,1\n"))
+    for kmax in (2.5, np.float32(2.5), "2.5"):
+        with pytest.raises(ValueError, match="kmax must be a whole number, not 2.5"):
+            kdb.run("SpaGCN", h5ad, kmax=kmax, out_root=tmp_path / "o")
+        with pytest.raises(ValueError, match="kmax must be a whole number, not 2.5"):
+            kdb.run_all(h5ad, kmax=kmax, methods="SpaGCN", out_root=tmp_path / "o")
+    assert not (tmp_path / "o").exists()
+    monkeypatch.setenv("NUMBA_NUM_THREADS", "4")
+    with pytest.warns(UserWarning, match=r"gpu_id \(--gpu-id\) is used only with device='gpu'"):
+        kdb.run("SpaGCN", h5ad, kmax=20.0, gpu_id=0, out_root=tmp_path / "o", verbose=False)
+    info = json.loads((tmp_path / "o" / "SpaGCN" / "x_cpu" / "run_info.json").read_text())
+    assert info["kmax"] == 20 and info["gpu_id"] is None
+    assert info["env"]["NUMBA_NUM_THREADS"] == "4"          # SpaGCN's second thread pool is on record too
+
+
+def test_cli_run_takes_all_among_other_names(tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(runner, "run_all", lambda h5ad, methods=None, **settings: asked.append(methods) or dict.fromkeys(kdb.list_methods()))
+    cli.main(["run", "-m", "all", "DR.SC", "-i", "x.h5ad"])
+    assert asked == [None]
+
+
+def test_cli_summarize_names_failed_runs_and_the_files_it_writes(tmp_path, capsys):
+    _sample(tmp_path / "s.h5ad")
+    run = _finished_run(tmp_path / "runs", tmp_path / "s.h5ad")
+    record = json.loads((run / "run_info.json").read_text())
+    (run / "run_info.json").write_text(json.dumps(dict(record, kmax=20, env={"OMP_NUM_THREADS": "4"})))
+    failed = _finished_run(tmp_path / "runs", tmp_path / "s.h5ad", method="M", success=False)
+    cli.main(["summarize", str(tmp_path / "runs"), "--csv", str(tmp_path / "t.csv"), "--plot", str(tmp_path / "k.png")])
+    out = capsys.readouterr().out
+    assert f"failed (1 of 2): {failed}" in out and " kmax " in out
+    assert out.endswith(f"wrote {tmp_path / 't.csv'}\n[kdomainbench] wrote {tmp_path / 'k.png'}\n")   # below the tables
+    saved = pd.read_csv(tmp_path / "t.csv").set_index("method")
+    assert json.loads(saved.loc["DR.SC", "env"]) == {"OMP_NUM_THREADS": "4"}    # JSON, not a Python dict
+
+
+def test_install_says_what_to_keep_set_and_refuses_another_system(tmp_path, monkeypatch, capsys):
+    _install_calls(monkeypatch, tmp_path, existing=("py", "spatialde"))
+    monkeypatch.setenv("KDB_R_LIB", str(tmp_path / "rlib"))
+    cli.main(["install"])
+    assert f"keep KDB_R_LIB={tmp_path / 'rlib'} set" in capsys.readouterr().out
+    calls = _install_calls(monkeypatch, tmp_path)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    for part in ([], ["r"], ["metrics"]):                   # nothing is installed on another system, R packages neither
+        with pytest.raises(SystemExit, match="are for Linux"):
+            cli.main(["install", *part])
+    assert not calls
+
+
+def test_the_figures_take_one_method_order(tmp_path):
+    _sample(tmp_path / "s.h5ad")
+    for method, labels in (("A", "000111"), ("B", "001122"), ("C", "012345")):
+        _finished_run(tmp_path / "runs", tmp_path / "s.h5ad", method=method, labels=tuple(labels))
+    summary = kdb.load_results(tmp_path / "runs")
+    order = ["C", "A", "SpaGCN"]                            # B is left out, and a method without a run keeps its row
+    plots = dict(k=kdb.pl.plot_k_estimates, metrics=kdb.pl.plot_metrics, runtime=kdb.pl.plot_runtime)
+    for name, plot in plots.items():
+        def names(order):
+            ax = plot(summary, order=order)
+            return [label.get_text() for label in (ax.get_xticklabels() if name == "runtime" else ax.get_yticklabels())]
+        assert names(order) == names((*order, "A")) == order            # a name given twice is one row
+        assert names("C") == ["C"]                                      # one name, as run_all(methods=) takes it
+        for wrong in (["C", "spagcn"], []):                             # a name as it is in the table, and at least one
+            with pytest.raises(ValueError, match="unknown method in order: spagcn|order is empty"):
+                plot(summary, order=wrong)
+
+
+def test_metrics_says_how_to_name_an_input_file_that_is_elsewhere(tmp_path):
+    adata = _sample(tmp_path / "s.h5ad")
+    run = _finished_run(tmp_path / "runs", tmp_path / "gone.h5ad")
+    with pytest.raises(FileNotFoundError, match=r"Pass h5ad= \(--h5ad FILE\) when the input file is elsewhere"):
+        kdb.metrics(run)
+    with pytest.raises(TypeError, match="not an AnnData object"):
+        kdb.metrics(run, adata)
+    with pytest.raises(ValueError, match="is not an .h5ad file"):
+        kdb.metrics(run, run / "cluster_results.csv")
+
+
+def test_the_command_also_runs_as_a_module():
+    done = subprocess.run([sys.executable, "-m", "kdomainbench.cli", "--version"], capture_output=True, text=True)
+    assert done.stdout.strip() == f"kdomainbench {kdb.__version__}"

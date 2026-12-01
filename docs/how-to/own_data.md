@@ -45,6 +45,12 @@ The file now holds the raw counts and the three sets of coordinates the methods 
 ([Inputs](../tutorials/run.md#inputs)). Keep the counts raw. The method scripts expect them and
 do their own normalization.
 
+??? note "If you already have an `.h5ad` file"
+    Check three things. `X` must hold the raw counts. The coordinates must be there under the
+    four `obs` names above and in `obsm["spatial"]`. And kDomainBench reads `obs["clusters"]` as
+    the reference annotation, so rename that column when it holds something else, such as
+    clusters from scanpy.
+
 ## 2. Run methods
 
 Start with three methods to see that everything works:
@@ -156,7 +162,7 @@ import anndata as ad
 import pandas as pd
 
 adata = ad.read_h5ad("my_sample.h5ad")
-labels = pd.read_csv("annotation.csv", index_col=0).iloc[:, 0]     # barcode, label
+labels = pd.read_csv("annotation.csv", index_col=0, dtype=str).iloc[:, 0]     # barcode, label
 labels.index.isin(adata.obs_names).mean()                           # 1.0: every barcode is a spot of the file
 adata.obs["clusters"] = labels.reindex(adata.obs_names)             # spots without a label stay empty
 adata.write_h5ad("my_sample.h5ad")
@@ -171,4 +177,5 @@ summary[["method", "k_estimated", "k_reference", "k_error", "ARI", "NMI"]]
 kdb.k_accuracy(summary)
 ```
 
-[Evaluate a run](../tutorials/evaluate.md) explains the scores.
+[Evaluate a run](../tutorials/evaluate.md) explains the scores. Labels from another tool are
+scored and plotted the same way ([FAQ](../faq.md#can-i-score-labels-from-another-tool)).

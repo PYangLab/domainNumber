@@ -21,6 +21,10 @@ R for the R methods. kDomainBench starts each method in the right one.
     pip install kdomainbench
     ```
 
+    Skip steps 2 and 3 below, which set up the Linux machine. Runs made there record the path
+    of the input file on that machine. Name your copy of the file with
+    `kdb.load_results(root, h5ad=...)` ([Evaluate a run](tutorials/evaluate.md#score-many-runs)).
+
 !!! tip "Summary"
     ```bash
     pip install kdomainbench                  # into a Python 3.10 or later
@@ -80,7 +84,9 @@ conda's default one. Keep the variable set afterwards: it is where they are look
 
 ### R
 
-The R methods use the R you already have (R ≥ 4.4, with Bioconductor 3.19 or later).
+The R methods use the R you already have (R ≥ 4.4, with Bioconductor 3.19 or later). With
+R 4.5, use Bioconductor 3.22 or later
+([Troubleshooting](how-to/troubleshooting.md#bayesspace-is-installed-but-does-not-load)).
 Install the packages the methods need:
 
 ```bash title="terminal"
@@ -186,6 +192,7 @@ repository. A cloned folder already has the file.
     * `obs["array_row"]`, `obs["array_col"]`: Visium grid coordinates
     * `obsm["spatial"]`: 2-D spot coordinates
     * `obs["clusters"]`: the annotated domain of each spot (`Layer1` … `Layer6`, `WM`)
+    * `obs["layer_guess"]`: the same annotation under the study's own column name
     * `obs["pixel_row"]`, `obs["pixel_col"]`: pixel coordinates (read by SpaGCN)
 
     [Run a method](tutorials/run.md#inputs) lists which field each method reads.

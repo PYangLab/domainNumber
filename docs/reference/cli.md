@@ -1,7 +1,7 @@
 # Command line
 
 The `kdomainbench` command does from the shell what the Python API does. It is installed with
-the package, in `kdb_py`.
+the package.
 
 | Command | Does | Python |
 |---|---|---|
@@ -43,7 +43,8 @@ kdomainbench install [py] [spatialde] [r] [metrics]
 
 Creates the conda environments and installs the R packages, from the environment files and the
 R script that come with the package ([Installation](../installation.md#step-2-create-the-environments)).
-It needs conda or mamba for the environments and `Rscript` for the R packages.
+It needs conda or mamba for the environments and `Rscript` for the R packages, and runs on
+Linux (x86-64) only.
 
 | Option | Meaning |
 |---|---|
@@ -79,7 +80,7 @@ Runs the methods one after another, as [`kdb.run_all`](run.md#kdomainbench.run_a
 
 | Option | Meaning |
 |---|---|
-| `-m`, `--method` | Method names as `kdomainbench methods` prints them (case-insensitive), or `all` for all ten. |
+| `-m`, `--method` | Method names as `kdomainbench methods` prints them (case, dots, dashes and underscores do not count), or `all` for all ten. |
 | `-i`, `--input` | Input `.h5ad` file. |
 | `-k`, `--kmax` | Largest number of domains a method may consider, at least 2. Default: 30. BNPSpace accepts at most 30, and DeepST and SpaGCN do not use it. |
 | `-d`, `--device` | `cpu` or `gpu`. A method without GPU code runs on the CPU and warns. Default: `cpu`. |
@@ -100,6 +101,7 @@ Prints the twelve metrics of the paper for every finished run under `root`, one 
 ([Evaluate a run](../tutorials/evaluate.md#the-twelve-metrics-of-the-paper)). A run without
 `metric.csv` is computed first, which needs the metric packages
 ([Installation](../installation.md#the-metric-packages)) and the annotation in `obs["clusters"]`.
+`kdomainbench summarize --csv` saves the metrics with the other columns of the runs.
 
 | Option | Meaning |
 |---|---|
@@ -113,8 +115,9 @@ Prints the twelve metrics of the paper for every finished run under `root`, one 
 kdomainbench summarize [--h5ad FILE] [--reference-key COLUMN] [--csv FILE] [--plot FILE] [root]
 ```
 
-Prints the main columns of the summary table of every run under `root`, why runs could not be
-scored, and the `k_accuracy` table ([Evaluate a run](../tutorials/evaluate.md#score-many-runs)).
+Prints the main columns of the summary table of every run under `root`, the failed runs, why
+runs could not be scored, and the `k_accuracy` table
+([Evaluate a run](../tutorials/evaluate.md#score-many-runs)).
 
 | Option | Meaning |
 |---|---|

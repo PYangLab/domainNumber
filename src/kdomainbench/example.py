@@ -39,18 +39,16 @@ def example_data(folder="data"):
     PosixPath('data/D3_151509_5k.h5ad')
     """
     path = Path(folder) / "D3_151509_5k.h5ad"
-    there = path.is_file()
-    if there:
-        content = path.read_bytes()
-    else:
-        with urllib.request.urlopen(URL, timeout=60) as response:
-            content = response.read()
+    if path.is_file():
+        if hashlib.sha256(path.read_bytes()).hexdigest() != SHA256:
+            raise ValueError(f"{path} is not the example file: its checksum differs. Delete it and call again")
+        return path
+    with urllib.request.urlopen(URL, timeout=60) as response:
+        content = response.read()
     if hashlib.sha256(content).hexdigest() != SHA256:
-        raise ValueError(f"{path if there else 'the download from ' + URL} is not the example file: its "
-                         f"checksum differs")
-    if not there:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        part = path.with_suffix(".part")
-        part.write_bytes(content)
-        os.replace(part, path)                  # a cut-short write never stands as the example file
+        raise ValueError(f"the download from {URL} is not the example file: its checksum differs")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_suffix(".part")
+    part.write_bytes(content)
+    os.replace(part, path)                      # a cut-short write never stands as the example file
     return path

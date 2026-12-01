@@ -1,9 +1,9 @@
 """kdomainbench: benchmark of spatial-domain number (k) estimation methods.
 
     import kdomainbench as kdb
-    clusters = kdb.run("SpaGCN", "data/D3_151509_5k.h5ad", kmax=30)
+    clusters = kdb.run("SpaGCN", kdb.example_data(), kmax=30)
 """
-__version__ = "0.1.0"                           # first: runner records it, and pyproject.toml reads it
+__version__ = "0.1.1"                           # above the imports, because runner imports it
 
 from .config import set_env
 from .example import example_data

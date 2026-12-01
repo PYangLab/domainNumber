@@ -59,10 +59,11 @@ def set_env(key, interpreter=None, r_lib=None):
 
 
 def _env_dirs():
-    """Folders that may hold the conda envs: KDB_ENVS_DIR, then the one this Python's own env is in."""
-    folders = [Path(sys.prefix).parent]
+    """Folders that may hold the conda envs, in the order they are searched."""
+    folders = []
     if os.environ.get("KDB_ENVS_DIR"):
-        folders.insert(0, Path(from_here(os.environ["KDB_ENVS_DIR"])))
+        folders.append(Path(from_here(os.environ["KDB_ENVS_DIR"])))
+    folders.append(Path(sys.prefix).parent)     # where this Python's own env is
     for variable in ("CONDA_EXE", "MAMBA_EXE"):
         if os.environ.get(variable):
             folders.append(Path(os.environ[variable]).resolve().parent.parent / "envs")
@@ -111,23 +112,30 @@ def interpreter(key):
         python = folder / name / "bin" / "python"
         if python.exists():
             return str(python)
-    raise FileNotFoundError(f"conda env {name!r} not found: create it with 'kdomainbench install {key}' "
-                            f"({DOCS}/installation.html), or set {_ENV_VARS[key]}=/path/to/python")
+    raise FileNotFoundError(f"conda env {name!r} not found: create it with 'kdomainbench install {key}', or set "
+                            f"KDB_ENVS_DIR to the folder that holds it ({DOCS}/installation.html)")
 
 
-def r_lib():
-    """Optional isolated R library (only this library + base R are visible to the R methods)."""
+def r_lib(metrics=False):
+    """The isolated R library named by KDB_R_LIB or set_env, as an absolute path, else None. With one, the R
+    methods see only this library and base R. The metric code (``metrics=True``) uses it too, unless it has
+    an R of its own."""
+    if metrics and configured("metrics"):
+        return None
     library = os.environ.get("KDB_R_LIB") or _overrides.get("r_lib")
-    return library and from_here(library)
+    return from_here(library) if library else None
 
 
-def child_env(language, r_library=True):
-    """The environment variables for a method or metric process, without the caller's own packages."""
+def child_env(language, metrics=False):
+    """The environment variables for a method process, or a metric process (``metrics=True``), without the
+    caller's own packages."""
     env = dict(os.environ)
     if language == "Python":
         env["PYTHONNOUSERSITE"] = "1"           # keep ~/.local packages out of the environment
         env["PYTHONUNBUFFERED"] = "1"           # stream the log while the process runs
         env.pop("PYTHONPATH", None)
-    elif r_library and r_lib():                 # isolated R library: hide user and site libraries
-        env.update(R_LIBS=r_lib(), R_LIBS_USER="/nonexistent", R_LIBS_SITE="/nonexistent")
+    else:
+        library = r_lib(metrics)
+        if library:                             # isolated R library: hide user and site libraries
+            env.update(R_LIBS=library, R_LIBS_USER="/nonexistent", R_LIBS_SITE="/nonexistent")
     return env

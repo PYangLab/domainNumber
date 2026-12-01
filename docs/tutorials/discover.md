@@ -58,7 +58,7 @@ Two methods do not take `kmax`:
 ## Inspect a single method
 
 ```python
-m = kdb.get_method("cellcharter")      # case-insensitive, and aliases such as "drsc" work too
+m = kdb.get_method("cellcharter")      # case, dots, dashes and underscores do not count
 m.name, m.language, m.env, m.gpu, m.uses_kmax
 # ('CellCharter', 'Python', 'py', True, True)
 m.reference
@@ -75,8 +75,8 @@ record.
 The ten methods choose k in three ways:
 
 * **Fit every k and keep the best.** PRECAST, SC.MEB, BayesSpace, DR.SC, iSC.MEB and CellCharter
-  fit k = 2 … `kmax` and keep one by a model-selection score (BIC, clustering stability or a
-  likelihood elbow).
+  fit k = 2 … `kmax` and keep the k that a score of their own rates best (BIC, clustering
+  stability or a likelihood elbow).
 * **Start high and drop empty domains.** BNPSpace and SpatialDE2 start from `kmax` domains and
   report those that hold spots at the end. BNPSpace can also add domains, up to 30.
 * **Tune a resolution.** DeepST and SpaGCN try a range of clustering resolutions and keep the

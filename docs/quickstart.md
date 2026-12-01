@@ -32,6 +32,10 @@ ax = kdb.pl.plot_spatial(clusters, h5ad, title="SpaGCN")
 ax.figure.savefig("spagcn.png", dpi=150, bbox_inches="tight")
 ```
 
+With finished runs from another machine, replace step 3 by
+`clusters = kdb.read_clusters("kdb_results/SpaGCN/D3_151509_5k_cpu")`. Steps 4 and 5 then run on
+any system.
+
 Each step has its own page:
 
 * Step 1: [Discover methods](tutorials/discover.md), the method table and how each method picks k.
@@ -43,10 +47,11 @@ Each step has its own page:
 
 ## Command line
 
-Steps 1, 3 and 4 from the shell:
+Steps 1 to 4 from the shell:
 
 ```bash title="terminal"
 kdomainbench methods                                     # the method table
+python -c "import kdomainbench as kdb; kdb.example_data()"   # the example file, to data/
 kdomainbench run -m SpaGCN -i data/D3_151509_5k.h5ad     # writes kdb_results/SpaGCN/D3_151509_5k_cpu/
 kdomainbench summarize --csv summary.csv --plot k.png    # scores every run, saves the table and the k figure
 ```

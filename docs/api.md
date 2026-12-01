@@ -23,8 +23,8 @@ kdb.get_method("DR.SC").uses_kmax        # True
 
 | call | returns |
 |---|---|
-| [`kdb.run(method, h5ad, kmax=, device=, out_root=, gpu_id=)`](reference/run.md#kdomainbench.run) | The domain of each spot. The run folder keeps the log and `run_info.json`. |
-| [`kdb.run_all(h5ad, kmax=, device=, methods=, out_root=, gpu_id=)`](reference/run.md#kdomainbench.run_all) | Method name → domains, for every method that succeeded. |
+| [`kdb.run(method, h5ad, kmax=, device=, out_root=, gpu_id=, verbose=)`](reference/run.md#kdomainbench.run) | The domain of each spot. The run folder keeps the log and `run_info.json`. |
+| [`kdb.run_all(h5ad, kmax=, device=, methods=, out_root=, gpu_id=, verbose=)`](reference/run.md#kdomainbench.run_all) | Method name → domains, for every method that succeeded. |
 | [`kdb.MethodFailed`](reference/run.md#kdomainbench.MethodFailed) | Raised by `run` when a method stops with an error or writes no labels. |
 
 ```python
@@ -55,11 +55,11 @@ kdb.k_accuracy(summary)
 
 | call | returns |
 |---|---|
-| [`kdb.pl.plot_k_estimates(summary, k_reference=)`](reference/plot.md#kdomainbench.plotting.plot_k_estimates) | Estimated k per method, the reference k dashed. |
-| [`kdb.pl.plot_metrics(summary)`](reference/plot.md#kdomainbench.plotting.plot_metrics) | The metrics per method as a matrix of bars. |
-| [`kdb.pl.plot_runtime(summary, metric=)`](reference/plot.md#kdomainbench.plotting.plot_runtime) | Run time or peak memory per method, CPU vs GPU. |
-| [`kdb.pl.plot_spatial(clusters, h5ad, legend=)`](reference/plot.md#kdomainbench.plotting.plot_spatial) | One run's domains on the tissue. |
-| [`kdb.pl.plot_spatial_grid(results, h5ad)`](reference/plot.md#kdomainbench.plotting.plot_spatial_grid) | Several runs' domains in a grid. |
+| [`kdb.pl.plot_k_estimates(summary, ax=, k_reference=, order=)`](reference/plot.md#kdomainbench.plotting.plot_k_estimates) | Estimated k per method, the reference k dashed. |
+| [`kdb.pl.plot_metrics(summary, ax=, order=)`](reference/plot.md#kdomainbench.plotting.plot_metrics) | The metrics per method as a matrix of bars. |
+| [`kdb.pl.plot_runtime(summary, metric=, ax=, log=, order=)`](reference/plot.md#kdomainbench.plotting.plot_runtime) | Run time or peak memory per method, CPU vs GPU. |
+| [`kdb.pl.plot_spatial(clusters, h5ad, ax=, title=, s=, spatial_key=, legend=)`](reference/plot.md#kdomainbench.plotting.plot_spatial) | One run's domains on the tissue. |
+| [`kdb.pl.plot_spatial_grid(results, h5ad, ncols=, s=, spatial_key=)`](reference/plot.md#kdomainbench.plotting.plot_spatial_grid) | Several runs' domains in a grid. |
 
 ```python
 kdb.pl.plot_k_estimates(summary).figure.savefig("k.png", dpi=150, bbox_inches="tight")

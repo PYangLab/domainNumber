@@ -26,10 +26,13 @@ samples of one study.
 
 ## Can I use Jupyter?
 
-Yes, with the Python that has `kdomainbench` as the kernel. After an install
-[from the repository](installation.md#step-1-install-the-package) that is `kdb_py`. `kdb_py` has
-no Jupyter server, so use the Jupyter of the Linux machine where the methods run (JupyterLab,
-JupyterHub or Open OnDemand). Register `kdb_py` with it once, then pick it as the kernel:
+Yes, with the Python that has `kdomainbench` as the kernel. After `pip install kdomainbench`,
+install Jupyter into the same Python (`pip install jupyterlab`) and start it there.
+
+After an install [from the repository](installation.md#step-1-install-the-package) that Python
+is `kdb_py`, which has no Jupyter server. Use the Jupyter of the Linux machine where the methods
+run (JupyterLab, JupyterHub or Open OnDemand). Register `kdb_py` with it once, then pick it as
+the kernel:
 
 ```bash title="terminal"
 conda run -n kdb_py python -m ipykernel install --user --name kdb_py
@@ -49,12 +52,13 @@ Yes. `kdb.evaluate` takes any labels indexed by spot barcode:
 import pandas as pd
 import kdomainbench as kdb
 
-labels = pd.read_csv("my_labels.csv", index_col=0).iloc[:, 0]      # barcode, label
+labels = pd.read_csv("my_labels.csv", index_col=0, dtype=str).iloc[:, 0]      # barcode, label
 kdb.evaluate(labels, "data/D3_151509_5k.h5ad")
 ```
 
 `n_spots_scored` in the result must equal your number of spots. A smaller number means that
-some barcodes did not match.
+some barcodes did not match. The same Series goes into `kdb.pl.plot_spatial` and
+`kdb.pl.plot_spatial_grid`.
 
 To list these labels in the summary table next to the ten methods, save them as a run folder
 under the results folder: `kdb_results/MyTool/D3_151509_5k_cpu/cluster_results.csv` with the
@@ -64,7 +68,8 @@ columns `spot_id,cluster`, and beside it a `run_info.json` with four fields:
 {"method": "MyTool", "dataset": "D3_151509_5k", "h5ad": "data/D3_151509_5k.h5ad", "success": true}
 ```
 
-A relative `h5ad` path is read from the folder you work in.
+A relative `h5ad` path is read from the folder you work in. `kdb.metrics` on that run folder
+computes the twelve metrics of the paper for it.
 
 ## Can I add a method?
 
