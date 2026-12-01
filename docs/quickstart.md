@@ -5,6 +5,9 @@ method. It needs Linux and the environments from [Installation](installation.md)
 is sample 151509 ([Example data](installation.md#example-data)). [Key terms](#key-terms) at the
 end of this page explains the words used on this site.
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/PYangLab/domainNumber/blob/main/notebooks/kdomainbench_colab.ipynb) The Colab notebook runs steps 2 to 5 in Google Colab, with nothing to install on
+your computer. With a GPU it runs DeepST in place of SpaGCN.
+
 Run the code in Python or in Jupyter ([FAQ](faq.md#can-i-use-jupyter)), in the Python that has
 `kdomainbench`.
 

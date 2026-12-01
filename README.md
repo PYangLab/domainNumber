@@ -5,6 +5,8 @@ transcriptomics, behind one interface.
 
 **Documentation and tutorials: <https://pyanglab.github.io/domainNumber/>**
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/PYangLab/domainNumber/blob/main/notebooks/kdomainbench_colab.ipynb) Run a method on the example sample in Google Colab, with nothing to install on your computer.
+
 Many spatial clustering methods choose the number of domains themselves, but each needs its
 own software, input format and settings, which makes them hard to run and to compare.
 kDomainBench runs ten such methods from one Python call or one command, each in the

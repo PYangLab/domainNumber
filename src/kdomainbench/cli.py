@@ -104,8 +104,9 @@ def _install(args):
             name = config.DEFAULT_ENV_NAMES[part]
             target = ["-p", os.path.join(envs_dir, name)] if envs_dir else ["-n", name]
             # without ~/.local and PYTHONPATH, whose packages pip would count as installed
+            # CONDA_ALWAYS_YES answers mamba 2's "Confirm changes", not -y, which conda 23 env create rejects
             steps.append((part, [conda, "env", "create", *target, "-f", str(config.ENV_FILES / f"{name}.yml")],
-                          config.child_env("Python")))
+                          {**config.child_env("Python"), "CONDA_ALWAYS_YES": "true"}))
         else:
             for_metrics = part == "metrics"
             library = config.r_lib(metrics=for_metrics)
@@ -115,7 +116,8 @@ def _install(args):
                           config.child_env("R", metrics=for_metrics)))
     for part, command, env in steps:
         print("[kdomainbench] " + shlex.join(command), flush=True)
-        if subprocess.run(command, env=env).returncode:
+        # stdin closed: no step can wait for an answer in a notebook or a batch job
+        if subprocess.run(command, env=env, stdin=subprocess.DEVNULL).returncode:
             sys.exit(f"kdomainbench: error: installing {part} failed")
     if envs_dir:
         print(f"[kdomainbench] keep KDB_ENVS_DIR={envs_dir} set: kdomainbench looks for the environments there")
