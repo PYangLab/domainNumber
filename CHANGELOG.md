@@ -8,12 +8,13 @@ Changes that users of kdomainbench notice, newest first. The format follows
 ### Fixed
 
 - `kdomainbench install` no longer waits for an answer from conda or mamba, so it also runs in a
-  notebook or a batch job. Newer mamba asked for one and stopped there.
+  notebook or a batch job. mamba 2 asked "Confirm changes: [Y/n]" and waited there.
 
 ### Added
 
-- A notebook for Google Colab that installs kDomainBench, runs a method on the example sample and
-  draws its domains next to the reference annotation.
+- A Google Colab notebook in the repository, linked from the README and the Quickstart. It
+  installs kDomainBench, runs a method on the example sample and draws its domains next to the
+  reference annotation.
 
 ## 0.1.1 (2026-12-01)
 

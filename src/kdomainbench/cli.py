@@ -103,8 +103,8 @@ def _install(args):
                          "(https://conda-forge.org/download/), or set CONDA=/path/to/conda")
             name = config.DEFAULT_ENV_NAMES[part]
             target = ["-p", os.path.join(envs_dir, name)] if envs_dir else ["-n", name]
-            # without ~/.local and PYTHONPATH, whose packages pip would count as installed. mamba 2 asks before
-            # running package scripts, and nobody answers in a notebook or a batch job (-y: not in older conda)
+            # without ~/.local and PYTHONPATH, whose packages pip would count as installed
+            # CONDA_ALWAYS_YES answers mamba 2's "Confirm changes", not -y, which conda 23 env create rejects
             steps.append((part, [conda, "env", "create", *target, "-f", str(config.ENV_FILES / f"{name}.yml")],
                           {**config.child_env("Python"), "CONDA_ALWAYS_YES": "true"}))
         else:
@@ -116,6 +116,7 @@ def _install(args):
                           config.child_env("R", metrics=for_metrics)))
     for part, command, env in steps:
         print("[kdomainbench] " + shlex.join(command), flush=True)
+        # stdin closed: no step can wait for an answer in a notebook or a batch job
         if subprocess.run(command, env=env, stdin=subprocess.DEVNULL).returncode:
             sys.exit(f"kdomainbench: error: installing {part} failed")
     if envs_dir:

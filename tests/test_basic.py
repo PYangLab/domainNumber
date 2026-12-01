@@ -450,10 +450,10 @@ def test_install_runs_conda_and_rscript_on_the_files_of_the_package(tmp_path, mo
         ["/bin/mamba", "env", "create", "-n", "kdb_py", "-f", yml],
         ["/bin/mamba", "env", "create", "-n", "kdb_spatialde", "-f", yml.replace("kdb_py", "kdb_spatialde")],
         ["interpreter-of-r", script]]
-    # pip, inside conda, must not take the packages of ~/.local or PYTHONPATH for installed ones
-    assert all(env["PYTHONNOUSERSITE"] == "1" and "PYTHONPATH" not in env for _, env, _ in calls[:2])
-    # nobody is there to answer conda or mamba in a notebook or a batch job
-    assert all(env["CONDA_ALWAYS_YES"] == "true" for _, env, _ in calls[:2])
+    # pip, inside conda, must not take the packages of ~/.local or PYTHONPATH for installed ones,
+    # and no step may wait for an answer
+    assert all(env["PYTHONNOUSERSITE"] == "1" and "PYTHONPATH" not in env
+               and env["CONDA_ALWAYS_YES"] == "true" for _, env, _ in calls[:2])
     assert all(stdin is subprocess.DEVNULL for *_, stdin in calls)
 
     del calls[:]
