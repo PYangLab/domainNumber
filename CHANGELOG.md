@@ -3,6 +3,18 @@
 Changes that users of kdomainbench notice, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.1.2 (2026-12-01)
+
+### Fixed
+
+- `kdomainbench install` no longer waits for an answer from conda or mamba, so it also runs in a
+  notebook or a batch job. Newer mamba asked for one and stopped there.
+
+### Added
+
+- A notebook for Google Colab that installs kDomainBench, runs a method on the example sample and
+  draws its domains next to the reference annotation.
+
 ## 0.1.1 (2026-12-01)
 
 ### Added
