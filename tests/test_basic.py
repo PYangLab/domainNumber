@@ -424,7 +424,7 @@ def _install_calls(monkeypatch, tmp_path, tools=("mamba", "conda"), existing=())
     but those of ``existing`` and with these tools on PATH."""
     calls = []
     monkeypatch.setattr(sys, "platform", "linux")           # the environments are created on Linux only
-    monkeypatch.setattr(subprocess, "run", lambda command, env: calls.append((command, env)) or types.SimpleNamespace(returncode=0))
+    monkeypatch.setattr(subprocess, "run", lambda command, env, stdin=None: calls.append((command, env, stdin)) or types.SimpleNamespace(returncode=0))
 
     def interpreter(key):
         if key in config.DEFAULT_ENV_NAMES and key not in existing:
@@ -446,12 +446,15 @@ def test_install_runs_conda_and_rscript_on_the_files_of_the_package(tmp_path, mo
     assert Path(yml).is_file() and Path(script).is_file() and (config.ENV_FILES / "kdb_spatialde.yml").is_file()
 
     cli.main(["install"])                                   # by default the three parts the methods need
-    assert [command for command, _ in calls] == [
+    assert [command for command, *_ in calls] == [
         ["/bin/mamba", "env", "create", "-n", "kdb_py", "-f", yml],
         ["/bin/mamba", "env", "create", "-n", "kdb_spatialde", "-f", yml.replace("kdb_py", "kdb_spatialde")],
         ["interpreter-of-r", script]]
     # pip, inside conda, must not take the packages of ~/.local or PYTHONPATH for installed ones
-    assert all(env["PYTHONNOUSERSITE"] == "1" and "PYTHONPATH" not in env for _, env in calls[:2])
+    assert all(env["PYTHONNOUSERSITE"] == "1" and "PYTHONPATH" not in env for _, env, _ in calls[:2])
+    # nobody is there to answer conda or mamba in a notebook or a batch job
+    assert all(env["CONDA_ALWAYS_YES"] == "true" for _, env, _ in calls[:2])
+    assert all(stdin is subprocess.DEVNULL for *_, stdin in calls)
 
     del calls[:]
     monkeypatch.chdir(tmp_path)
@@ -459,7 +462,7 @@ def test_install_runs_conda_and_rscript_on_the_files_of_the_package(tmp_path, mo
     monkeypatch.setenv("KDB_R_LIB", str(tmp_path / "rlib"))
     cli.main(["install", "py", "py", "r", "metrics"])       # a part named twice is installed once
     folder = os.path.join(os.getcwd(), "my envs")
-    assert [command for command, _ in calls] == [
+    assert [command for command, *_ in calls] == [
         ["/bin/mamba", "env", "create", "-p", os.path.join(folder, "kdb_py"), "-f", yml],
         ["interpreter-of-r", script, str(tmp_path / "rlib")],
         ["interpreter-of-metrics", script, "--metrics", str(tmp_path / "rlib")]]
@@ -474,7 +477,7 @@ def test_install_runs_conda_and_rscript_on_the_files_of_the_package(tmp_path, mo
 
     with pytest.raises(SystemExit, match="not conda_env"):
         cli.main(["install", "conda_env"])
-    monkeypatch.setattr(subprocess, "run", lambda command, env: types.SimpleNamespace(returncode=1))
+    monkeypatch.setattr(subprocess, "run", lambda command, env, stdin=None: types.SimpleNamespace(returncode=1))
     with pytest.raises(SystemExit, match="installing py failed"):       # and the later parts are not attempted
         cli.main(["install"])
 
@@ -482,7 +485,7 @@ def test_install_runs_conda_and_rscript_on_the_files_of_the_package(tmp_path, mo
 def test_install_leaves_an_environment_that_is_there(tmp_path, monkeypatch, capsys):
     calls = _install_calls(monkeypatch, tmp_path, existing=("py",))
     cli.main(["install", "py", "spatialde"])
-    assert [command[4] for command, _ in calls] == ["kdb_spatialde"]
+    assert [command[4] for command, *_ in calls] == ["kdb_spatialde"]
     assert "py is there already: interpreter-of-py" in capsys.readouterr().out
 
 

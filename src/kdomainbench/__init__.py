@@ -3,7 +3,7 @@
     import kdomainbench as kdb
     clusters = kdb.run("SpaGCN", kdb.example_data(), kmax=30)
 """
-__version__ = "0.1.1"                           # above the imports, because runner imports it
+__version__ = "0.1.2"                           # above the imports, because runner imports it
 
 from .config import set_env
 from .example import example_data
