@@ -5,7 +5,7 @@ Changes that users of kdomainbench notice, newest first. The format follows
 
 ## Unreleased
 
-### Changed
+### Added
 
 - The Colab notebook also scores the run with the twelve metrics of the paper
   (`kdb.metrics`) and draws them (`kdb.pl.plot_metrics`).
