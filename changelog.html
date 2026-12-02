@@ -1102,6 +1102,30 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      Unreleased
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      Added
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#012-2026-12-01" class="md-nav__link">
     <span class="md-ellipsis">
       0.1.2 (2026-12-01)
@@ -1121,7 +1145,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#added" class="md-nav__link">
+  <a href="#added_1" class="md-nav__link">
     <span class="md-ellipsis">
       Added
     </span>
@@ -1145,7 +1169,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#added_1" class="md-nav__link">
+  <a href="#added_2" class="md-nav__link">
     <span class="md-ellipsis">
       Added
     </span>
@@ -1178,7 +1202,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#added_2" class="md-nav__link">
+  <a href="#added_3" class="md-nav__link">
     <span class="md-ellipsis">
       Added
     </span>
@@ -1252,6 +1276,30 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      Unreleased
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      Added
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#012-2026-12-01" class="md-nav__link">
     <span class="md-ellipsis">
       0.1.2 (2026-12-01)
@@ -1271,7 +1319,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#added" class="md-nav__link">
+  <a href="#added_1" class="md-nav__link">
     <span class="md-ellipsis">
       Added
     </span>
@@ -1295,7 +1343,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#added_1" class="md-nav__link">
+  <a href="#added_2" class="md-nav__link">
     <span class="md-ellipsis">
       Added
     </span>
@@ -1328,7 +1376,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#added_2" class="md-nav__link">
+  <a href="#added_3" class="md-nav__link">
     <span class="md-ellipsis">
       Added
     </span>
@@ -1377,20 +1425,26 @@
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>Changes that users of kdomainbench notice, newest first. The format follows
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>.</p>
+<h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The Colab notebook also scores the run with the twelve metrics of the paper
+  (<code>kdb.metrics</code>) and draws them (<code>kdb.pl.plot_metrics</code>).</li>
+</ul>
 <h2 id="012-2026-12-01">0.1.2 (2026-12-01)<a class="headerlink" href="#012-2026-12-01" title="Permanent link">&para;</a></h2>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>kdomainbench install</code> no longer waits for an answer from conda or mamba, so it also runs in a
   notebook or a batch job. mamba 2 asked "Confirm changes: [Y/n]" and waited there.</li>
 </ul>
-<h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
+<h3 id="added_1">Added<a class="headerlink" href="#added_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li>A Google Colab notebook in the repository, linked from the README and the Quickstart. It
   installs kDomainBench, runs a method on the example sample and draws its domains next to the
   reference annotation.</li>
 </ul>
 <h2 id="011-2026-12-01">0.1.1 (2026-12-01)<a class="headerlink" href="#011-2026-12-01" title="Permanent link">&para;</a></h2>
-<h3 id="added_1">Added<a class="headerlink" href="#added_1" title="Permanent link">&para;</a></h3>
+<h3 id="added_2">Added<a class="headerlink" href="#added_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>order=</code> on <code>kdb.pl.plot_k_estimates</code>, <code>plot_metrics</code> and <code>plot_runtime</code>: a list of method
   names that gives the figures one order.</li>
@@ -1434,7 +1488,7 @@
 with <code>kdb.evaluate</code>, <code>kdb.load_results</code> and <code>kdb.k_accuracy</code>, the twelve metrics of the paper in
 <code>kdb.metrics</code>, and the plots in <code>kdb.pl</code>.</p>
 <p>The entries below are the changes since the GitHub version of 2 November 2026.</p>
-<h3 id="added_2">Added<a class="headerlink" href="#added_2" title="Permanent link">&para;</a></h3>
+<h3 id="added_3">Added<a class="headerlink" href="#added_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>kdb.metrics</code> and <code>kdomainbench metrics</code>: the twelve metrics of the paper, computed by the
   paper's own <code>metrics.R</code> and <code>scs.py</code>. <code>kdomainbench check --metrics</code> tests them, and
