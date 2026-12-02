@@ -3,6 +3,13 @@
 Changes that users of kdomainbench notice, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Added
+
+- The Colab notebook also scores the run with the twelve metrics of the paper
+  (`kdb.metrics`) and draws them (`kdb.pl.plot_metrics`).
+
 ## 0.1.2 (2026-12-01)
 
 ### Fixed
