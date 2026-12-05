@@ -1,9 +1,12 @@
 #!/bin/bash
 # What a new user does on a fresh Ubuntu, step by step as on the Installation page.
 # Every step runs, also after a failure, so that one pass shows every problem.
-# Usage: fresh_ubuntu.sh /path/to/checkout   (run as root in an ubuntu:24.04 container)
+# Usage: fresh_ubuntu.sh /path/to/checkout [METHOD ...]   (run as root in an ubuntu:24.04 container)
+# Without a method the benchmark runs all ten, which takes longer than one job of GitHub Actions lasts on CPU.
 export DEBIAN_FRONTEND=noninteractive
 checkout=$1
+shift
+methods=${*:-all}
 failed=()
 step() { echo; echo "===== STEP: $1 ====="; local name=$1; shift; "$@"; local rc=$?; echo "===== EXIT $rc: $name ====="; [ $rc -eq 0 ] || failed+=("$name"); }
 
@@ -23,11 +26,11 @@ step "kdomainbench install metrics" kdomainbench install metrics
 step "kdomainbench check" kdomainbench check
 step "kdomainbench check --metrics" kdomainbench check --metrics
 
-# Benchmark, "From the shell": every method on the example sample, the metrics, the table and the figures
+# Benchmark, "From the shell": the methods on the example sample, the metrics, the table and the figures
 mkdir -p /tmp/bench_test && cd /tmp/bench_test
 step "example data" python -c "import kdomainbench as kdb; kdb.example_data()"
-step "kdomainbench run -m all" timeout 170m kdomainbench run -m all -i data/D3_151509_5k.h5ad -o bench/
-step "kdomainbench metrics" timeout 70m kdomainbench metrics bench/
+step "kdomainbench run -m $methods" timeout 240m kdomainbench run -m $methods -i data/D3_151509_5k.h5ad -o bench/
+step "kdomainbench metrics" timeout 30m kdomainbench metrics bench/
 step "kdomainbench summarize" kdomainbench summarize bench/ --csv summary.csv --plot k.png
 step "figures" python -c "
 import kdomainbench as kdb

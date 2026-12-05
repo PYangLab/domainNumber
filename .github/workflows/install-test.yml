@@ -1,4 +1,5 @@
 # The whole installation of the Installation page on a fresh Ubuntu, as a new user meets it.
+# After the install each job runs one method on the example sample, its metrics, the table and the figures.
 # It takes hours, so it runs by hand (Actions, "install test", Run workflow) and on the branch install-test.
 name: install test
 on:
@@ -11,6 +12,10 @@ jobs:
   fresh-ubuntu:
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        method: [PRECAST, SC.MEB, BayesSpace, BNPSpace, DR.SC, iSC.MEB, CellCharter, DeepST, SpaGCN, SpatialDE2]
     container:
       image: ubuntu:24.04
       volumes:
@@ -24,7 +29,7 @@ jobs:
       - shell: bash
         run: |
           set -o pipefail
-          bash tests/install/fresh_ubuntu.sh "$PWD" 2>&1 | tee /tmp/install.log
+          bash tests/install/fresh_ubuntu.sh "$PWD" ${{ matrix.method }} 2>&1 | tee /tmp/install.log
       - if: always()
         shell: bash
         run: |
@@ -32,7 +37,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: install-log
+          name: install-log-${{ matrix.method }}
           path: |
             /tmp/install.log
             /tmp/bench_test/summary.csv
