@@ -1,0 +1,31 @@
+# The whole installation of the Installation page on a fresh Ubuntu, as a new user meets it.
+# It takes hours, so it runs by hand (Actions, "install test", Run workflow) and on the branch install-test.
+name: install test
+on:
+  workflow_dispatch:
+  push:
+    branches: [install-test]
+permissions:
+  contents: read
+jobs:
+  fresh-ubuntu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    container:
+      image: ubuntu:24.04
+      volumes:
+        - /:/host
+    steps:
+      - uses: actions/checkout@v4
+      # the two conda environments need about 12 GB: remove tools of the runner that no step uses
+      - run: rm -rf /host/usr/share/dotnet /host/usr/local/lib/android /host/opt/ghc /host/opt/hostedtoolcache/CodeQL && df -h /
+      - run: bash tests/install/fresh_ubuntu.sh "$PWD" 2>&1 | tee /tmp/install.log
+        shell: bash
+      - if: always()
+        run: grep -E "===== (STEP|EXIT|SUMMARY)|^FAILED|every step passed|^ERROR:|fatal error:|configure: error|Configuration failed|^Error|\* (deb|rpm):|kdomainbench: error" /tmp/install.log | sort -u -s | head -200
+        shell: bash
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-log
+          path: /tmp/install.log

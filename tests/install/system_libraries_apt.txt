@@ -1,0 +1,4 @@
+libcurl4-openssl-dev
+libssl-dev
+libgmp-dev
+libmagick++-dev
