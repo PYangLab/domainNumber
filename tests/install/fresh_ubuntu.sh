@@ -23,6 +23,20 @@ step "kdomainbench install metrics" kdomainbench install metrics
 step "kdomainbench check" kdomainbench check
 step "kdomainbench check --metrics" kdomainbench check --metrics
 
+# Benchmark, "From the shell": every method on the example sample, the metrics, the table and the figures
+mkdir -p /tmp/bench_test && cd /tmp/bench_test
+step "example data" python -c "import kdomainbench as kdb; kdb.example_data()"
+step "kdomainbench run -m all" timeout 170m kdomainbench run -m all -i data/D3_151509_5k.h5ad -o bench/
+step "kdomainbench metrics" timeout 70m kdomainbench metrics bench/
+step "kdomainbench summarize" kdomainbench summarize bench/ --csv summary.csv --plot k.png
+step "figures" python -c "
+import kdomainbench as kdb
+summary = kdb.load_results('bench/')
+ok = summary[summary['success']]
+kdb.pl.plot_spatial_grid(dict(zip(ok['method'], ok['out_dir'])), 'data/D3_151509_5k.h5ad').savefig('maps.png', dpi=100)
+kdb.pl.plot_metrics(summary).figure.savefig('metrics.png', dpi=100)
+print(summary[['method', 'k_estimated', 'ARI']].to_string())"
+
 echo; echo "===== SUMMARY ====="
 if [ ${#failed[@]} -eq 0 ]; then echo "every step passed"; exit 0; fi
 printf 'FAILED: %s\n' "${failed[@]}"; exit 1

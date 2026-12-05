@@ -10,6 +10,7 @@ R for the R methods. kDomainBench starts each method in the right one.
 | conda or mamba ([Miniforge](https://conda-forge.org/download/)) | the two Python environments, about 12 GB of disk |
 | A C++ compiler, `cmake` and `git` | building `louvain` for SpaGCN, fetching SpatialDE2, and the R packages |
 | R ≥ 4.4 | the six R methods. The four Python methods run without it |
+| The system libraries libcurl, OpenSSL, GMP and ImageMagick | building the R packages ([System libraries](#system-libraries)) |
 | R ≥ 4.5 with Bioconductor ≥ 3.22 (optional) | the twelve metrics of the paper ([The metric packages](#the-metric-packages)) |
 | An NVIDIA GPU with driver ≥ 525 (optional) | CellCharter, DeepST and SpatialDE2 can use one. The GPU libraries come with the environments |
 
@@ -94,7 +95,7 @@ kdomainbench install r
 ```
 
 The command installs only what is missing, from CRAN and Bioconductor, at their current
-versions. It installs into R's main library, or into your personal library when the main one
+versions. It needs the [system libraries](#system-libraries) below. It installs into R's main library, or into your personal library when the main one
 is read-only, as with an R from a module.
 
 | Source | Packages |
@@ -115,6 +116,23 @@ of each run.
     export KDB_R_LIB=/project/kdb_rlib
     kdomainbench install r
     ```
+
+### System libraries
+
+R builds its packages from source, and some of them need a system library with its header
+files. On Debian or Ubuntu:
+
+```bash title="terminal"
+sudo apt install libcurl4-openssl-dev libssl-dev libgmp-dev libmagick++-dev
+```
+
+On Fedora, RHEL or Rocky the packages are `libcurl-devel`, `openssl-devel`, `gmp-devel` and
+`ImageMagick-c++-devel`. On a cluster, load their modules or ask the administrators. GMP and
+ImageMagick are needed by the metric packages only.
+
+When a library is missing, `kdomainbench install` ends with the packages that did not build
+and the reason from their build output. Install the library it names and run the command
+again: it installs only what is still missing.
 
 ### The metric packages
 

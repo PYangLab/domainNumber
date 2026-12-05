@@ -33,7 +33,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: install-log
-          path: /tmp/install.log
+          path: |
+            /tmp/install.log
+            /tmp/bench_test/summary.csv
+            /tmp/bench_test/*.png
+            /tmp/bench_test/bench/*/*/run_info.json
   # Without the system libraries the install must fail, and its last lines must say why.
   missing-libraries:
     runs-on: ubuntu-latest

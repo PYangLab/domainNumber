@@ -98,6 +98,20 @@ so run it once where there is internet. `BASILISK_EXTERNAL_DIR` moves the folder
 SpaGCN needs `louvain`, which has no prebuilt package (wheel) for Python 3.12, so `pip` builds it
 from source. That needs a C++ compiler and `cmake` on `PATH`.
 
+## An R package does not build
+
+```text
+Packages that did not build, with the reason from their build output. ...
+  curl: * deb: libcurl4-openssl-dev (Debian, Ubuntu, etc)
+  gmp: configure: error: Header file gmp.h not found ...
+Error: not installed: Seurat, PRECAST
+```
+
+A system library or its header files are missing. Install the ones the lines name
+([System libraries](../installation.md#system-libraries)) and run `kdomainbench install r` or
+`kdomainbench install metrics` again. Packages without a line of their own failed only because
+a package they need did.
+
 ## BayesSpace is installed but does not load
 
 ```text

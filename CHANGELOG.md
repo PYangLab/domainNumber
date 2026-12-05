@@ -5,7 +5,21 @@ Changes that users of kdomainbench notice, newest first. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- `kdomainbench install r` and `kdomainbench install metrics` no longer use the GitHub API. The
+  four packages from GitHub (iSC.MEB, lisi, SPARK, SpatialPCA) are downloaded as the archive of
+  their commit, so an outdated `GITHUB_PAT` or the request limit of GitHub no longer stops the
+  install. The remotes package is no longer needed.
+
 ### Added
+
+- A failed `kdomainbench install r` or `install metrics` ends with the packages that did not
+  build and the reason from their build output, such as a missing system library.
+- Installation lists the system libraries the R packages need (libcurl, OpenSSL, GMP,
+  ImageMagick), and Troubleshooting has "An R package does not build".
+- An install test (`tests/install/`, workflow "install test"): the whole installation of the
+  Installation page on a fresh Ubuntu, run by hand before a release.
 
 - The Colab notebook also scores the run with the twelve metrics of the paper
   (`kdb.metrics`) and draws them (`kdb.pl.plot_metrics`).

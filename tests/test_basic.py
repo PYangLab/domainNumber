@@ -1082,3 +1082,11 @@ def test_metrics_says_how_to_name_an_input_file_that_is_elsewhere(tmp_path):
 def test_the_command_also_runs_as_a_module():
     done = subprocess.run([sys.executable, "-m", "kdomainbench.cli", "--version"], capture_output=True, text=True)
     assert done.stdout.strip() == f"kdomainbench {kdb.__version__}"
+
+
+def test_installation_names_every_system_library_of_the_install_test():
+    """The install test installs the libraries of this file, so the page must name the same ones."""
+    root = Path(__file__).resolve().parents[1]
+    page = (root / "docs/installation.md").read_text()
+    libraries = (root / "tests/install/system_libraries_apt.txt").read_text().split()
+    assert libraries and not [library for library in libraries if library not in page]
