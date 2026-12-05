@@ -36,7 +36,7 @@ if (is.null(getOption("repos")) || getOption("repos")["CRAN"] %in% c("@CRAN@", N
 if (metrics) {
   # what src/kdomainbench/metric_scripts/metrics.R calls. HDF5Array and rhdf5 are behind
   # zellkonverter's reader = "R". The GitHub packages are pinned to the commits of the paper.
-  cran <- c("clevr", "aricode", "ClusterR", "remotes", "BiocManager")
+  cran <- c("clevr", "aricode", "ClusterR", "BiocManager")
   bioc <- c("spARI", "zellkonverter", "SummarizedExperiment", "HDF5Array", "rhdf5")
   github <- c(lisi = "immunogenomics/lisi@a917556310d8d2c66833dcc35aa3d0f4d1b6e0f4",
               SPARK = "xzhoulab/SPARK@a8b4bf27b804604dfda53da42992f100b8e4e727",
@@ -46,7 +46,7 @@ if (metrics) {
   # what the method scripts load, and mclust, which SC.MEB 1.1 depends on
   cran <- c("PRECAST", "DR.SC", "Seurat", "Rcpp", "RcppArmadillo", "flexclust",
             "philentropy", "fastcluster", "dynamicTreeCut", "purrr", "deldir", "glue", "ggplot2",
-            "mclust", "remotes", "BiocManager")
+            "mclust", "BiocManager")
   bioc <- c("BayesSpace", "zellkonverter", "SingleCellExperiment", "SummarizedExperiment", "scran",
             "scater", "scuttle", "BiocSingular")
   # iSC.MEB is no longer on CRAN. This commit of its authors' repository is its release 1.0.
@@ -57,7 +57,7 @@ if (metrics) {
 absent <- function(packages) packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
 
 if (getOption("Ncpus", 1L) == 1L) options(Ncpus = min(4L, parallel::detectCores()))   # build 4 packages at a time
-todo <- absent(c("remotes", "BiocManager"))
+todo <- absent("BiocManager")
 if (length(todo)) install.packages(todo, lib = lib)
 # CRAN and this R's Bioconductor release as one source. DR.SC and PRECAST are on CRAN and need
 # Bioconductor packages, so the two cannot be installed one after the other. And from here on,
@@ -74,12 +74,25 @@ makevars <- tempfile("Makevars")
 writeLines(c(if (file.exists(user_makevars)) readLines(user_makevars), "CXX11STD = -std=gnu++14"), makevars)
 Sys.setenv(R_MAKEVARS_USER = makevars)
 # The GitHub packages come as the archive of their commit, not through the GitHub API, which
-# limits requests per address and rejects an outdated token in GITHUB_PAT.
+# limits requests per address and rejects an outdated token in GITHUB_PAT. remotes would ask
+# the API again for the "Remotes:" line of SpatialPCA, so the packages are installed without it:
+# what a package needs from CRAN and Bioconductor first, then the package from its folder.
+install_source <- function(url) {
+  file <- tempfile(fileext = ".tar.gz")
+  download.file(url, file, mode = "wb", quiet = TRUE)
+  folder <- tempfile("kdb_source_")
+  untar(file, exdir = folder)
+  package_dir <- list.dirs(folder, recursive = FALSE)[1]
+  fields <- read.dcf(file.path(package_dir, "DESCRIPTION"), fields = c("Depends", "Imports", "LinkingTo"))
+  needs <- trimws(sub("[(].*", "", unlist(strsplit(fields[!is.na(fields)], ","))))
+  needs <- absent(setdiff(needs, c("R", rownames(installed.packages(priority = "base")))))
+  if (length(needs)) install.packages(needs, lib = lib, keep_outputs = build_logs)
+  install.packages(package_dir, lib = lib, repos = NULL, type = "source")
+}
 github_archive <- function(repository_at_commit)
   sub("^(.*)@(.*)$", "https://github.com/\\1/archive/\\2.tar.gz", repository_at_commit)
-for (package in absent(names(github)))
-  remotes::install_url(github_archive(github[[package]]), lib = lib, upgrade = "never")
-for (package in absent(names(archive))) remotes::install_url(archive[[package]], lib = lib, upgrade = "never")
+for (package in absent(names(github))) install_source(github_archive(github[[package]]))
+for (package in absent(names(archive))) install_source(archive[[package]])
 
 still_absent <- absent(c(cran, bioc, names(github), names(archive)))
 for (package in intersect(still_absent, rownames(installed.packages())))

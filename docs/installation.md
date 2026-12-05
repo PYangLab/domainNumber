@@ -99,7 +99,7 @@ is read-only, as with an R from a module.
 
 | Source | Packages |
 |---|---|
-| CRAN | PRECAST, DR.SC, Seurat, Rcpp, RcppArmadillo, flexclust, philentropy, fastcluster, dynamicTreeCut, purrr, deldir, glue, ggplot2, mclust (plus remotes and BiocManager to install the rest) |
+| CRAN | PRECAST, DR.SC, Seurat, Rcpp, RcppArmadillo, flexclust, philentropy, fastcluster, dynamicTreeCut, purrr, deldir, glue, ggplot2, mclust (plus BiocManager to install the rest) |
 | Bioconductor | BayesSpace, zellkonverter, SingleCellExperiment, SummarizedExperiment, scran, scater, scuttle, BiocSingular |
 | CRAN archive | SC.MEB 1.1 (no longer on CRAN) |
 | GitHub | iSC.MEB 1.0, from its authors' repository (no longer on CRAN) |
