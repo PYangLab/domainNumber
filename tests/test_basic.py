@@ -1084,9 +1084,14 @@ def test_the_command_also_runs_as_a_module():
     assert done.stdout.strip() == f"kdomainbench {kdb.__version__}"
 
 
-def test_installation_names_every_system_library_of_the_install_test():
+def test_installation_names_the_system_libraries_of_the_install_test():
     """The install test installs the libraries of this file, so the page must name the same ones."""
     root = Path(__file__).resolve().parents[1]
-    page = (root / "docs/installation.md").read_text()
-    libraries = (root / "tests/install/system_libraries_apt.txt").read_text().split()
-    assert libraries and not [library for library in libraries if library not in page]
+    command = re.search(r"^sudo apt install (.+)$", (root / "docs/installation.md").read_text(), re.M).group(1)
+    assert sorted(command.split()) == sorted((root / "tests/install/system_libraries_apt.txt").read_text().split())
+
+
+def test_the_install_test_runs_every_method():
+    workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/install-test.yml").read_text()
+    methods = re.search(r"^ +method: \[(.+)\]$", workflow, re.M).group(1)
+    assert sorted(methods.split(", ")) == sorted(kdb.list_methods())

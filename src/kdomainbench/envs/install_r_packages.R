@@ -79,6 +79,7 @@ Sys.setenv(R_MAKEVARS_USER = makevars)
 # what a package needs from CRAN and Bioconductor first, then the package itself. A repository
 # is built first (R CMD build), which leaves out files a release does not hold, such as the
 # compiled Windows objects in src/ of iSC.MEB.
+options(timeout = max(600, getOption("timeout")))   # the repositories are tens of MB, the default is 60 s
 install_source <- function(url, build = FALSE) {
   file <- tempfile(fileext = ".tar.gz")
   download.file(url, file, mode = "wb", quiet = TRUE)
@@ -92,8 +93,9 @@ install_source <- function(url, build = FALSE) {
   if (build) {
     here <- setwd(folder)
     on.exit(setwd(here))
-    system2(file.path(R.home("bin"), "R"), c("CMD", "build", "--no-build-vignettes", "--no-manual",
-                                             shQuote(basename(package_dir))))
+    built <- system2(file.path(R.home("bin"), "R"), c("CMD", "build", "--no-build-vignettes", "--no-manual",
+                                                      shQuote(basename(package_dir))))
+    if (built != 0) stop("R CMD build failed for ", basename(package_dir), ", its output is above")
     package_dir <- list.files(folder, pattern = "[.]tar[.]gz$", full.names = TRUE)[1]
   }
   install.packages(package_dir, lib = lib, repos = NULL, type = "source")
@@ -109,12 +111,15 @@ for (package in intersect(still_absent, rownames(installed.packages())))
           tryCatch({loadNamespace(package); ""}, error = conditionMessage))
 if ("spARI" %in% still_absent)
   message("spARI is in Bioconductor from release 3.22 (R 4.5). This R uses release ", BiocManager::version())
-# Why: the lines of the build output that name a missing system library or header, which are
-# otherwise far up the screen. Packages that failed only because one they need failed have none.
+# The lines of the build output that name a missing system library or header, which are
+# otherwise far up the screen. Packages that failed only because one they need failed have none,
+# and neither have the GitHub and archive packages: R keeps no output of a local file, and
+# theirs is the last on the screen.
 reasons <- character()
+installed <- rownames(installed.packages())
 for (log in list.files(build_logs, pattern = "[.]out$", full.names = TRUE)) {
   package <- sub("[.]out$", "", basename(log))
-  if (package %in% rownames(installed.packages())) next
+  if (package %in% installed) next
   lines <- grep("fatal error:|configure: error:|Configuration failed|^ *\\* (deb|rpm):", readLines(log, warn = FALSE),
                 value = TRUE)
   if (length(lines)) reasons <- c(reasons, paste0("  ", package, ": ", trimws(unique(lines))))

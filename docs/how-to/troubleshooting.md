@@ -103,14 +103,14 @@ from source. That needs a C++ compiler and `cmake` on `PATH`.
 ```text
 Packages that did not build, with the reason from their build output. ...
   curl: * deb: libcurl4-openssl-dev (Debian, Ubuntu, etc)
-  gmp: configure: error: Header file gmp.h not found ...
-Error: not installed: Seurat, PRECAST
+  ...
+Error: not installed: Seurat, PRECAST, ...
 ```
 
-A system library or its header files are missing. Install the ones the lines name
-([System libraries](../installation.md#system-libraries)) and run `kdomainbench install r` or
-`kdomainbench install metrics` again. Packages without a line of their own failed only because
-a package they need did.
+A system library or its header files are missing. Install the ones the lines name, or load
+their module ([System libraries](../installation.md#system-libraries)), and run
+`kdomainbench install r` or `kdomainbench install metrics` again. A package without a line of
+its own most often failed because a package it needs did. Its full build output is further up.
 
 ## BayesSpace is installed but does not load
 

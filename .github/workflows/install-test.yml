@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
   push:
     branches: [install-test]
+concurrency:
+  group: install-test
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -46,7 +49,7 @@ jobs:
   # Without the system libraries the install must fail, and its last lines must say why.
   missing-libraries:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 60
     container:
       image: ubuntu:24.04
     steps:
@@ -61,7 +64,8 @@ jobs:
           python3 -m venv /opt/work && /opt/work/bin/pip install -q .
           if /opt/work/bin/kdomainbench install metrics > /tmp/install.log 2>&1; then echo "the install passed without the libraries"; exit 1; fi
           tail -40 /tmp/install.log
-          # the first libraries a build misses, in the words of the packages that need them
+          # the first libraries a build misses, in the words of the packages that need them: curl and
+          # openssl name the apt package, gmp names its header, and magick is never reached without them
           for library in libcurl4-openssl-dev libssl-dev gmp.h; do
             tail -40 /tmp/install.log | grep -q -- "$library" || { echo "the last lines do not name $library"; exit 1; }
           done

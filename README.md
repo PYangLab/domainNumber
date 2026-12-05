@@ -32,8 +32,8 @@ kdb.evaluate(clusters, h5ad)               # k error, ARI and NMI against the an
 
 ## Installation
 
-The methods run on Linux (x86-64) and need conda or mamba, R ≥ 4.4, a C++ compiler, `cmake`
-and `git`:
+The methods run on Linux (x86-64) and need conda or mamba, R ≥ 4.4, a C++ compiler, `cmake`,
+`git` and the system libraries of the Installation page:
 
 ```bash
 pip install kdomainbench                  # into a Python 3.10 or later

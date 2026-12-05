@@ -15,12 +15,9 @@ Changes that users of kdomainbench notice, newest first. The format follows
 ### Added
 
 - A failed `kdomainbench install r` or `install metrics` ends with the packages that did not
-  build and the reason from their build output, such as a missing system library.
+  build and the lines of their build output that name a missing system library.
 - Installation lists the system libraries the R packages need (libcurl, OpenSSL, GMP,
   ImageMagick), and Troubleshooting has "An R package does not build".
-- An install test (`tests/install/`, workflow "install test"): the whole installation of the
-  Installation page on a fresh Ubuntu, run by hand before a release.
-
 - The Colab notebook also scores the run with the twelve metrics of the paper
   (`kdb.metrics`) and draws them (`kdb.pl.plot_metrics`).
 
