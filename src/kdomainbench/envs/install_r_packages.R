@@ -64,14 +64,21 @@ if (length(todo)) install.packages(todo, lib = lib)
 # dependencies come from this release, never a newer one.
 options(repos = BiocManager::repositories())
 todo <- absent(c(cran, bioc))
-if (length(todo)) install.packages(todo, lib = lib)
+build_logs <- tempfile("kdb_build_")        # one <package>.out per package built, read again below
+dir.create(build_logs)
+if (length(todo)) install.packages(todo, lib = lib, keep_outputs = build_logs)
 # lisi, SPARK and SC.MEB ask for C++11, which RcppArmadillo >= 15.4 no longer compiles under:
 # build them as C++14. R_MAKEVARS_USER replaces ~/.R/Makevars, so its lines are kept.
 user_makevars <- Sys.getenv("R_MAKEVARS_USER", "~/.R/Makevars")
 makevars <- tempfile("Makevars")
 writeLines(c(if (file.exists(user_makevars)) readLines(user_makevars), "CXX11STD = -std=gnu++14"), makevars)
 Sys.setenv(R_MAKEVARS_USER = makevars)
-for (package in absent(names(github))) remotes::install_github(github[[package]], lib = lib, upgrade = "never")
+# The GitHub packages come as the archive of their commit, not through the GitHub API, which
+# limits requests per address and rejects an outdated token in GITHUB_PAT.
+github_archive <- function(repository_at_commit)
+  sub("^(.*)@(.*)$", "https://github.com/\\1/archive/\\2.tar.gz", repository_at_commit)
+for (package in absent(names(github)))
+  remotes::install_url(github_archive(github[[package]]), lib = lib, upgrade = "never")
 for (package in absent(names(archive))) remotes::install_url(archive[[package]], lib = lib, upgrade = "never")
 
 still_absent <- absent(c(cran, bioc, names(github), names(archive)))
@@ -80,5 +87,19 @@ for (package in intersect(still_absent, rownames(installed.packages())))
           tryCatch({loadNamespace(package); ""}, error = conditionMessage))
 if ("spARI" %in% still_absent)
   message("spARI is in Bioconductor from release 3.22 (R 4.5). This R uses release ", BiocManager::version())
+# Why: the lines of the build output that name a missing system library or header, which are
+# otherwise far up the screen. Packages that failed only because one they need failed have none.
+reasons <- character()
+for (log in list.files(build_logs, pattern = "[.]out$", full.names = TRUE)) {
+  package <- sub("[.]out$", "", basename(log))
+  if (package %in% rownames(installed.packages())) next
+  lines <- grep("fatal error:|configure: error:|Configuration failed|^ *\\* (deb|rpm):", readLines(log, warn = FALSE),
+                value = TRUE)
+  if (length(lines)) reasons <- c(reasons, paste0("  ", package, ": ", trimws(unique(lines))))
+}
+if (length(reasons))
+  message("\nPackages that did not build, with the reason from their build output. A missing header (.h) ",
+          "or library is installed with the system's package manager (apt, dnf) or loaded as a module:\n",
+          paste(reasons, collapse = "\n"), "\n")
 if (length(still_absent)) stop("not installed: ", paste(still_absent, collapse = ", "))
 cat("all R packages of the kdomainbench", if (metrics) "metrics" else "methods", "are installed\n")

@@ -34,3 +34,29 @@ jobs:
         with:
           name: install-log
           path: /tmp/install.log
+  # Without the system libraries the install must fail, and its last lines must say why.
+  missing-libraries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    container:
+      image: ubuntu:24.04
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq && apt-get install -y -qq build-essential cmake git curl ca-certificates gnupg python3-pip python3-venv > /dev/null
+          curl -fsSL https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc -o /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc
+          echo "deb https://cloud.r-project.org/bin/linux/ubuntu noble-cran40/" > /etc/apt/sources.list.d/cran.list
+          apt-get update -qq && apt-get install -y -qq r-base r-base-dev > /dev/null
+          python3 -m venv /opt/work && /opt/work/bin/pip install -q .
+          if /opt/work/bin/kdomainbench install metrics > /tmp/install.log 2>&1; then echo "the install passed without the libraries"; exit 1; fi
+          tail -40 /tmp/install.log
+          for library in $(cat tests/install/system_libraries_apt.txt); do
+            tail -40 /tmp/install.log | grep -q -- "$library" || { echo "the last lines do not name $library"; exit 1; }
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: missing-libraries-log
+          path: /tmp/install.log
