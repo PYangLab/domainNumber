@@ -76,8 +76,10 @@ Sys.setenv(R_MAKEVARS_USER = makevars)
 # The GitHub packages come as the archive of their commit, not through the GitHub API, which
 # limits requests per address and rejects an outdated token in GITHUB_PAT. remotes would ask
 # the API again for the "Remotes:" line of SpatialPCA, so the packages are installed without it:
-# what a package needs from CRAN and Bioconductor first, then the package from its folder.
-install_source <- function(url) {
+# what a package needs from CRAN and Bioconductor first, then the package itself. A repository
+# is built first (R CMD build), which leaves out files a release does not hold, such as the
+# compiled Windows objects in src/ of iSC.MEB.
+install_source <- function(url, build = FALSE) {
   file <- tempfile(fileext = ".tar.gz")
   download.file(url, file, mode = "wb", quiet = TRUE)
   folder <- tempfile("kdb_source_")
@@ -87,11 +89,18 @@ install_source <- function(url) {
   needs <- trimws(sub("[(].*", "", unlist(strsplit(fields[!is.na(fields)], ","))))
   needs <- absent(setdiff(needs, c("R", rownames(installed.packages(priority = "base")))))
   if (length(needs)) install.packages(needs, lib = lib, keep_outputs = build_logs)
+  if (build) {
+    here <- setwd(folder)
+    on.exit(setwd(here))
+    system2(file.path(R.home("bin"), "R"), c("CMD", "build", "--no-build-vignettes", "--no-manual",
+                                             shQuote(basename(package_dir))))
+    package_dir <- list.files(folder, pattern = "[.]tar[.]gz$", full.names = TRUE)[1]
+  }
   install.packages(package_dir, lib = lib, repos = NULL, type = "source")
 }
 github_archive <- function(repository_at_commit)
   sub("^(.*)@(.*)$", "https://github.com/\\1/archive/\\2.tar.gz", repository_at_commit)
-for (package in absent(names(github))) install_source(github_archive(github[[package]]))
+for (package in absent(names(github))) install_source(github_archive(github[[package]]), build = TRUE)
 for (package in absent(names(archive))) install_source(archive[[package]])
 
 still_absent <- absent(c(cran, bioc, names(github), names(archive)))
