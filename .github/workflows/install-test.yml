@@ -18,12 +18,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # the two conda environments need about 12 GB: remove tools of the runner that no step uses
-      - run: rm -rf /host/usr/share/dotnet /host/usr/local/lib/android /host/opt/ghc /host/opt/hostedtoolcache/CodeQL && df -h /
-      - run: bash tests/install/fresh_ubuntu.sh "$PWD" 2>&1 | tee /tmp/install.log
-        shell: bash
+      - run: |
+          rm -rf /host/usr/share/dotnet /host/usr/local/lib/android /host/opt/ghc /host/opt/hostedtoolcache/CodeQL
+          df -h /
+      - shell: bash
+        run: |
+          set -o pipefail
+          bash tests/install/fresh_ubuntu.sh "$PWD" 2>&1 | tee /tmp/install.log
       - if: always()
-        run: grep -E "===== (STEP|EXIT|SUMMARY)|^FAILED|every step passed|^ERROR:|fatal error:|configure: error|Configuration failed|^Error|\* (deb|rpm):|kdomainbench: error" /tmp/install.log | sort -u -s | head -200
         shell: bash
+        run: |
+          grep -E '===== (STEP|EXIT|SUMMARY)|^FAILED|every step passed|^ERROR:|fatal error:|configure: error|Configuration failed|^Error|\* (deb|rpm):|kdomainbench: error' /tmp/install.log | awk '!seen[$0]++' | head -200
       - if: always()
         uses: actions/upload-artifact@v4
         with:
