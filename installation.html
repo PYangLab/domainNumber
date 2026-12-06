@@ -534,6 +534,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#system-libraries" class="md-nav__link">
+    <span class="md-ellipsis">
+      System libraries
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-metric-packages" class="md-nav__link">
     <span class="md-ellipsis">
       The metric packages
@@ -1252,6 +1261,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#system-libraries" class="md-nav__link">
+    <span class="md-ellipsis">
+      System libraries
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-metric-packages" class="md-nav__link">
     <span class="md-ellipsis">
       The metric packages
@@ -1325,6 +1343,10 @@ R for the R methods. kDomainBench starts each method in the right one.</p>
 <tr>
 <td>R ≥ 4.4</td>
 <td>the six R methods. The four Python methods run without it</td>
+</tr>
+<tr>
+<td>The system libraries libcurl, OpenSSL, GMP and ImageMagick</td>
+<td>building the R packages (<a href="#system-libraries">System libraries</a>)</td>
 </tr>
 <tr>
 <td>R ≥ 4.5 with <abbr title="The repository of R packages for genomics.">Bioconductor</abbr> ≥ 3.22 (optional)</td>
@@ -1413,7 +1435,8 @@ conda's default one. Keep the variable set afterwards: it is where they are look
 <p>The R methods use the R you already have (R ≥ 4.4, with <abbr title="The repository of R packages for genomics.">Bioconductor</abbr> 3.19 or later). With
 R 4.5, use <abbr title="The repository of R packages for genomics.">Bioconductor</abbr> 3.22 or later
 (<a href="how-to/troubleshooting.html#bayesspace-is-installed-but-does-not-load">Troubleshooting</a>).
-Install the packages the methods need:</p>
+First install the <a href="#system-libraries">system libraries</a> below. Then install the packages the
+methods need:</p>
 <div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>kdomainbench<span class="w"> </span>install<span class="w"> </span>r
 </code></pre></div>
 <p>The command installs only what is missing, from CRAN and <abbr title="The repository of R packages for genomics.">Bioconductor</abbr>, at their current
@@ -1429,7 +1452,7 @@ is read-only, as with an R from a module.</p>
 <tbody>
 <tr>
 <td>CRAN</td>
-<td>PRECAST, DR.SC, Seurat, Rcpp, RcppArmadillo, flexclust, philentropy, fastcluster, dynamicTreeCut, purrr, deldir, glue, ggplot2, mclust (plus remotes and BiocManager to install the rest)</td>
+<td>PRECAST, DR.SC, Seurat, Rcpp, RcppArmadillo, flexclust, philentropy, fastcluster, dynamicTreeCut, purrr, deldir, glue, ggplot2, mclust (plus BiocManager to install the rest)</td>
 </tr>
 <tr>
 <td><abbr title="The repository of R packages for genomics.">Bioconductor</abbr></td>
@@ -1455,6 +1478,17 @@ packages are installed there, and the R methods then see only this library and b
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>kdomainbench<span class="w"> </span>install<span class="w"> </span>r
 </code></pre></div>
 </details>
+<h3 id="system-libraries">System libraries<a class="headerlink" href="#system-libraries" title="Permanent link">&para;</a></h3>
+<p>R builds its packages from source, and some of them need a system library with its header
+files. On Debian or Ubuntu:</p>
+<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>libcurl4-openssl-dev<span class="w"> </span>libssl-dev<span class="w"> </span>libgmp-dev<span class="w"> </span>libmagick++-dev
+</code></pre></div>
+<p>The install is tested on Ubuntu 24.04. On Fedora, RHEL or Rocky the packages are named
+<code>libcurl-devel</code>, <code>openssl-devel</code>, <code>gmp-devel</code> and <code>ImageMagick-c++-devel</code>. Without root, load
+their modules or ask the administrators.</p>
+<p>When a library is missing, <code>kdomainbench install</code> ends with the packages that did not build
+and the lines of their build output that name it. Install that library and run the command
+again: it installs only what is still missing.</p>
 <h3 id="the-metric-packages">The metric packages<a class="headerlink" href="#the-metric-packages" title="Permanent link">&para;</a></h3>
 <p>This step is optional. <code>kdb.evaluate</code> scores a run with k error, <abbr title="Adjusted Rand index: agreement between two groupings of the spots. 1 = identical, about 0 = no better than chance.">ARI</abbr> and <abbr title="Normalized mutual information: agreement between two groupings of the spots, from 0 to 1.">NMI</abbr> and needs nothing
 more. The twelve metrics of the paper (<a href="tutorials/evaluate.html#the-twelve-metrics-of-the-paper">Evaluate a run</a>)
@@ -1507,22 +1541,22 @@ them depends on your R:</p>
 </table>
 <p><code>kdomainbench check --metrics</code> computes the twelve metrics on a small test sample.</p>
 <h2 id="step-3-verify-the-install">Step 3: Verify the install<a class="headerlink" href="#step-3-verify-the-install" title="Permanent link">&para;</a></h2>
-<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import kdomainbench as kdb; print(kdb.__version__)"</span><span class="w">    </span><span class="c1"># the package version</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>kdomainbench<span class="w"> </span>check
+<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import kdomainbench as kdb; print(kdb.__version__)"</span><span class="w">    </span><span class="c1"># the package version</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>kdomainbench<span class="w"> </span>check
 </code></pre></div>
 <p><code>kdomainbench check</code> starts each environment once and prints what it finds:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>[py] /opt/conda/envs/kdb_py/bin/python
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    torch 2.5.1+cu124 | CUDA available: False
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>[spatialde] /opt/conda/envs/kdb_spatialde/bin/python
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    tensorflow 2.15.1 | GPUs: 0
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>[r] /usr/bin/Rscript
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    PRECAST 1.7
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>    SC.MEB 1.1
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    BayesSpace 1.14.0
-<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    DR.SC 3.6
-<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    iSC.MEB 1.0
-<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    zellkonverter 1.14.1
-<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>    reads .h5ad files: 3 spots
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>[py] /opt/conda/envs/kdb_py/bin/python
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>    torch 2.5.1+cu124 | CUDA available: False
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>[spatialde] /opt/conda/envs/kdb_spatialde/bin/python
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    tensorflow 2.15.1 | GPUs: 0
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>[r] /usr/bin/Rscript
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    PRECAST 1.7
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    SC.MEB 1.1
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    BayesSpace 1.14.0
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    DR.SC 3.6
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>    iSC.MEB 1.0
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>    zellkonverter 1.14.1
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>    reads .h5ad files: 3 spots
 </code></pre></div>
 <p>For R it checks every package the method scripts load, then reads a small <code>.h5ad</code> file. The
 first read downloads the reader that zellkonverter uses, which needs internet access once
