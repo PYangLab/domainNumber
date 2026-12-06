@@ -47,6 +47,7 @@ extra_javascript:
 
 plugins:
   - search
+  - mkdocs-jupyter        # renders the Colab notebook as a page
   - mkdocstrings:
       handlers:
         python:
@@ -88,6 +89,7 @@ nav:
       - Run a method: tutorials/run.md
       - Evaluate a run: tutorials/evaluate.md
   - Tutorials:
+      - Compare methods in Google Colab: tutorials/colab.ipynb
       - Benchmark the ten methods: tutorials/benchmark.md
   - How-to guides:
       - Your own data: how-to/own_data.md

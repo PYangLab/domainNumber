@@ -3,6 +3,19 @@
 Changes that users of kdomainbench notice, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.1.4 (2026-12-06)
+
+### Added
+
+- `kdb.metrics(run, metrics=[...])` and `kdomainbench metrics --metrics` compute the metrics you
+  name. `SCS`, which takes much longer than the other eleven, is then computed only when asked
+  for, and a later call adds it to `metric.csv`.
+
+### Changed
+
+- The Colab notebook runs three methods (CellCharter, DeepST, SpaGCN) and compares them on
+  eleven of the metrics, and is a page of the site: Tutorials, "Compare methods in Google Colab".
+
 ## 0.1.3 (2026-12-06)
 
 ### Fixed

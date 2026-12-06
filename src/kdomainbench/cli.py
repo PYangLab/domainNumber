@@ -221,18 +221,20 @@ def _metrics(args):
     runs = runs[runs["success"].astype(bool)]
     if runs.empty:
         sys.exit(f"kdomainbench: error: no successful run under {args.root!r} (looked for run_info.json files)")
+    names = args.metrics or METRICS
     rows, failed = {}, []
     for run in runs.itertuples():
         name = os.path.relpath(run.out_dir, args.root)        # unique, also for two runs of one method
-        cached = Path(run.out_dir, "metric.csv").exists() and not args.force
+        metric_csv = Path(run.out_dir, "metric.csv")            # as kdb.metrics decides: each script writes all its metrics
+        cached = not args.force and metric_csv.exists() and set(names) <= set(pd.read_csv(metric_csv)["metric"])
         print(f"[kdomainbench] {'reading metric.csv of' if cached else 'computing the metrics of'} {name}", flush=True)
         try:
-            rows[name] = metrics(run.out_dir, h5ad=files.get(run.dataset), recompute=args.force)
+            rows[name] = metrics(run.out_dir, h5ad=files.get(run.dataset), recompute=args.force, metrics=names)
         except (MetricsFailed, FileNotFoundError) as e:
             print(f"[kdomainbench] {e}")
             failed.append(name)
     if rows:
-        print("\n" + pd.DataFrame(rows).T[METRICS].round(4).to_string())
+        print("\n" + pd.DataFrame(rows).T.round(4).to_string())
     if failed:
         sys.exit(f"kdomainbench: error: no metrics for: {', '.join(failed)}")
 
@@ -333,11 +335,14 @@ def parser():
     paper_metrics = commands.add_parser(
         "metrics", help="compute the twelve metrics of every finished run",
         description="Print the twelve metrics of the paper for every finished run under root. "
-                    "A run without metric.csv is computed first.")
+                    "A run whose metric.csv lacks one of them is computed first.")
     paper_metrics.add_argument("root", **root)
     paper_metrics.add_argument("--h5ad", **inputs)
     paper_metrics.add_argument("--force", action="store_true",
-                               help="compute again for runs that already have metric.csv")
+                               help="discard the metric.csv of every run and compute again")
+    paper_metrics.add_argument("--metrics", nargs="+", choices=METRICS, metavar="NAME",
+                               help=f"the metrics to compute, given after root (default: all). SCS takes much longer "
+                                    f"than the others. One or more of: {', '.join(METRICS)}")
     paper_metrics.set_defaults(function=_metrics)
 
     summarize = commands.add_parser(
