@@ -1,14 +1,9 @@
 # The whole installation of the Installation page on a fresh Ubuntu, as a new user meets it.
 # After the install each job runs one method on the example sample, its metrics, the table and the figures.
-# It takes hours, so it runs by hand (Actions, "install test", Run workflow) and on the branch install-test.
+# It takes hours, so it runs by hand (Actions, "install test", Run workflow).
 name: install test
 on:
   workflow_dispatch:
-  push:
-    branches: [install-test]
-concurrency:
-  group: install-test
-  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
