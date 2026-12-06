@@ -245,7 +245,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../tutorials/benchmark.html" class="md-tabs__link">
+        <a href="../tutorials/colab.html" class="md-tabs__link">
           
   
   Tutorials
@@ -590,6 +590,27 @@
             Tutorials
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/colab.html" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Compare methods in Google Colab
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1441,11 +1462,12 @@ scripts load and reads a small <code>.h5ad</code> file from R (<a href="../insta
 <div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span>SpaGCN<span class="w"> </span>DR.SC<span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-k<span class="w"> </span><span class="m">30</span>
 </code></pre></div>
 <h2 id="kdomainbench-metrics">kdomainbench metrics<a class="headerlink" href="#kdomainbench-metrics" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>kdomainbench metrics [--h5ad FILE] [--force] [root]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>kdomainbench metrics [--h5ad FILE] [--force] [root] [--metrics NAME [NAME ...]]
 </code></pre></div>
-<p>Prints the twelve metrics of the paper for every finished run under <code>root</code>, one row per run
-(<a href="../tutorials/evaluate.html#the-twelve-metrics-of-the-paper">Evaluate a run</a>). A run without
-<code>metric.csv</code> is computed first, which needs the metric packages
+<p>Prints the twelve metrics of the paper, or those of <code>--metrics</code>, for every finished run under
+<code>root</code>, one row per run
+(<a href="../tutorials/evaluate.html#the-twelve-metrics-of-the-paper">Evaluate a run</a>). A run whose
+<code>metric.csv</code> lacks one of them is computed first, which needs the metric packages
 (<a href="../installation.html#the-metric-packages">Installation</a>) and the annotation in <code>obs["clusters"]</code>.
 <code>kdomainbench summarize --csv</code> saves the metrics with the other columns of the runs.</p>
 <table>
@@ -1466,7 +1488,11 @@ scripts load and reads a small <code>.h5ad</code> file from R (<a href="../insta
 </tr>
 <tr>
 <td><code>--force</code></td>
-<td>Compute again for runs that already have <code>metric.csv</code>.</td>
+<td>Discard the <code>metric.csv</code> of every run and compute again.</td>
+</tr>
+<tr>
+<td><code>--metrics NAME [NAME ...]</code></td>
+<td>The metrics to compute and print, after <code>root</code>: <code>--metrics PAS CHAOS LISI</code>. Default: all twelve. <code>SCS</code> takes much longer than the others.</td>
 </tr>
 </tbody>
 </table>
@@ -1568,5 +1594,112 @@ runs could not be scored, and the <code>k_accuracy</code> table
         <script src="../javascripts/ui-tweaks.js"></script>
       
     
-  </body>
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
 </html>

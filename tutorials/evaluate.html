@@ -14,7 +14,7 @@
         <link rel="prev" href="run.html">
       
       
-        <link rel="next" href="benchmark.html">
+        <link rel="next" href="colab.html">
       
       
       <link rel="icon" href="../assets/favicon.svg">
@@ -247,7 +247,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="benchmark.html" class="md-tabs__link">
+        <a href="colab.html" class="md-tabs__link">
           
   
   Tutorials
@@ -686,6 +686,27 @@
             Tutorials
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="colab.html" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Compare methods in Google Colab
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1435,9 +1456,15 @@ domains.</p>
 <a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="c1"># Name: value, dtype: float64</span>
 </code></pre></div>
 <p>The result is saved as <code>metric.csv</code> in the run folder. A later call reads it back, which needs
-neither R nor <code>kdb_py</code>. <code>kdb.load_results</code> then adds the ten other metrics as columns, next to
+neither R nor <code>kdb_py</code>. <code>kdb.load_results</code> then adds the other metrics as columns, next to
 the <code>ARI</code> and <code>NMI</code> of <code>kdb.evaluate</code>. From the shell, <code>kdomainbench metrics kdb_results/</code>
-computes them for every finished run that has none yet.</p>
+computes them for every finished run that lacks them.</p>
+<p><code>metrics=</code> names the metrics to compute (<code>--metrics</code> on the command line). <code>SCS</code> has its own
+script and takes much longer than the other eleven, which are computed together:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">fast</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ARI"</span><span class="p">,</span> <span class="s2">"spARI"</span><span class="p">,</span> <span class="s2">"NMI"</span><span class="p">,</span> <span class="s2">"FM"</span><span class="p">,</span> <span class="s2">"AMI"</span><span class="p">,</span> <span class="s2">"Purity"</span><span class="p">,</span> <span class="s2">"HOM"</span><span class="p">,</span> <span class="s2">"COM"</span><span class="p">,</span> <span class="s2">"PAS"</span><span class="p">,</span> <span class="s2">"CHAOS"</span><span class="p">,</span> <span class="s2">"LISI"</span><span class="p">]</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">kdb</span><span class="o">.</span><span class="n">metrics</span><span class="p">(</span><span class="s2">"kdb_results/DR.SC/D3_151509_5k_cpu"</span><span class="p">,</span> <span class="n">metrics</span><span class="o">=</span><span class="n">fast</span><span class="p">)</span>     <span class="c1"># every metric but SCS</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">kdb</span><span class="o">.</span><span class="n">metrics</span><span class="p">(</span><span class="s2">"kdb_results/DR.SC/D3_151509_5k_cpu"</span><span class="p">)</span>                   <span class="c1"># later: adds SCS, reads the others back</span>
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -1528,9 +1555,9 @@ behind spARI and the last four.</p>
 <h3 id="plot-the-metrics">Plot the metrics<a class="headerlink" href="#plot-the-metrics" title="Permanent link">&para;</a></h3>
 <p><code>kdb.pl.plot_metrics</code> draws the metrics of every run in a summary table, laid out as Fig. 2f of
 the paper:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">load_results</span><span class="p">(</span><span class="s2">"kdb_results"</span><span class="p">)</span>     <span class="c1"># read again, now with the metrics</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">ax</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_metrics</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">ax</span><span class="o">.</span><span class="n">figure</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"metrics.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s2">"tight"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">load_results</span><span class="p">(</span><span class="s2">"kdb_results"</span><span class="p">)</span>     <span class="c1"># read again, now with the metrics</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">ax</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_metrics</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">ax</span><span class="o">.</span><span class="n">figure</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"metrics.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s2">"tight"</span><span class="p">)</span>
 </code></pre></div>
 <p><img alt="The twelve metrics of the ten methods on sample 151509 as a matrix of bars" src="../assets/metrics.png" /></p>
 <ul>
@@ -1627,5 +1654,112 @@ mean and a whisker their standard deviation.</p>
         <script src="../javascripts/ui-tweaks.js"></script>
       
     
-  </body>
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
 </html>

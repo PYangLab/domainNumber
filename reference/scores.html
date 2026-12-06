@@ -245,7 +245,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../tutorials/benchmark.html" class="md-tabs__link">
+        <a href="../tutorials/colab.html" class="md-tabs__link">
           
   
   Tutorials
@@ -590,6 +590,27 @@
             Tutorials
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/colab.html" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Compare methods in Google Colab
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1780,12 +1801,12 @@ spots. They are not scored.</p>
 
 
 <a href="#kdomainbench.metrics" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">metrics</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="n">h5ad</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">recompute</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">metrics</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="n">h5ad</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">recompute</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">metrics</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>Compute the twelve metrics of the paper for one finished run.</p>
+        <p>Compute the metrics of the paper for one finished run: all twelve, or those you name.</p>
 <p>Eleven metrics come from <code>metrics.R</code>, run in your R, and SCS from <code>scs.py</code>, run in
 <code>kdb_py</code>. The result is saved as <code>metric.csv</code> in the run folder, where
 <a class="autorefs autorefs-internal" title="            load_results" href="#kdomainbench.load_results">load_results</a> picks it up, and a later call reads it back.</p>
@@ -1845,8 +1866,8 @@ only when the metrics are computed, not when <code>metric.csv</code> is read bac
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p><code>True</code> = compute again when the run folder already has <code>metric.csv</code>, for example
-after the annotation changed.</p>
+                <p><code>True</code> = discard the <code>metric.csv</code> of the run folder and compute again, for example
+after the annotation changed. The new file holds what this call computes.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -1856,6 +1877,30 @@ after the annotation changed.</p>
                   <span class="doc-param-default">
                     <b>DEFAULT:</b>
                       <code>False</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>metrics</code>
+            </td>
+            <td class="doc-param-details">
+              <div class="doc-md-description">
+                <p>The metrics to return. Default: all twelve. The choice decides which script runs:
+asking for <code>ARI</code> alone runs <code>metrics.R</code>, saves its eleven values in <code>metric.csv</code>
+and returns <code>ARI</code>. <code>scs.py</code> runs only when <code>SCS</code> is asked for, and takes much
+longer than <code>metrics.R</code>. A script whose values are in <code>metric.csv</code> does not run
+again, so a later call can add <code>SCS</code> to the other eleven.</p>
+              </div>
+              <p>
+                  <span class="doc-param-annotation">
+                    <b>TYPE:</b>
+                      <code>str or list of str</code>
+                  </span>
+                  <span class="doc-param-default">
+                    <b>DEFAULT:</b>
+                      <code>None</code>
                   </span>
               </p>
             </td>
@@ -1881,7 +1926,8 @@ after the annotation changed.</p>
             <td class="doc-returns-details">
               <div class="doc-md-description">
                 <p><code>ARI</code>, <code>spARI</code>, <code>NMI</code>, <code>FM</code>, <code>AMI</code>, <code>Purity</code>, <code>HOM</code>, <code>COM</code>, <code>PAS</code>,
-<code>CHAOS</code>, <code>LISI</code> and <code>SCS</code>. <code>SCS</code> is NaN for a run with one domain.</p>
+<code>CHAOS</code>, <code>LISI</code> and <code>SCS</code>, or those of <code>metrics</code>, in this order. <code>SCS</code> is NaN
+for a run with one domain.</p>
               </div>
             </td>
           </tr>
@@ -1922,6 +1968,18 @@ label.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+              <span class="doc-raises-annotation">
+                  <code><span title="ValueError">ValueError</span></code>
+              </span>
+            </td>
+            <td class="doc-raises-details">
+              <div class="doc-md-description">
+                <p><code>metrics</code> names a metric that is not one of the twelve.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -1933,6 +1991,11 @@ label.</p>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="go">spARI    0.2110</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="go">NMI      0.4826</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="go">Name: value, dtype: float64</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">kdb</span><span class="o">.</span><span class="n">metrics</span><span class="p">(</span><span class="s2">"kdb_results/DR.SC/D3_151509_5k_cpu"</span><span class="p">,</span> <span class="n">metrics</span><span class="o">=</span><span class="p">[</span><span class="s2">"PAS"</span><span class="p">,</span> <span class="s2">"CHAOS"</span><span class="p">])</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="go">metric</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="go">PAS      0.1331</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="go">CHAOS    0.0610</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="go">Name: value, dtype: float64</span>
 </code></pre></div>
 
 
@@ -2108,7 +2171,7 @@ runs are of one dataset, else <code>{dataset: file}</code>. Default: the path re
 that could not be scored, for example because its file has no annotation, has the
 reason in <code>score_error</code> and no <code>k_reference</code>, <code>k_error</code>, <code>ARI</code> or <code>NMI</code>. With
 <code>reference_key="clusters"</code>, a run with a <code>metric.csv</code> from
-<a class="autorefs autorefs-internal" title="            metrics" href="#kdomainbench.metrics">metrics</a> also has the ten other metrics of the paper as columns.
+<a class="autorefs autorefs-internal" title="            metrics" href="#kdomainbench.metrics">metrics</a> also has the other metrics of its <code>metric.csv</code> as columns.
 The table is empty, with the columns above, when <code>root</code> holds no run.</p>
               </div>
             </td>
@@ -2414,5 +2477,112 @@ the first <code>score_error</code>.</p>
         <script src="../javascripts/ui-tweaks.js"></script>
       
     
-  </body>
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
 </html>
