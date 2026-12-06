@@ -1082,3 +1082,16 @@ def test_metrics_says_how_to_name_an_input_file_that_is_elsewhere(tmp_path):
 def test_the_command_also_runs_as_a_module():
     done = subprocess.run([sys.executable, "-m", "kdomainbench.cli", "--version"], capture_output=True, text=True)
     assert done.stdout.strip() == f"kdomainbench {kdb.__version__}"
+
+
+def test_installation_names_the_system_libraries_of_the_install_test():
+    """The install test installs the libraries of this file, so the page must name the same ones."""
+    root = Path(__file__).resolve().parents[1]
+    command = re.search(r"^sudo apt install (.+)$", (root / "docs/installation.md").read_text(), re.M).group(1)
+    assert sorted(command.split()) == sorted((root / "tests/install/system_libraries_apt.txt").read_text().split())
+
+
+def test_the_install_test_runs_every_method():
+    workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/install-test.yml").read_text()
+    methods = re.search(r"^ +method: \[(.+)\]$", workflow, re.M).group(1)
+    assert sorted(methods.split(", ")) == sorted(kdb.list_methods())

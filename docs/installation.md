@@ -10,6 +10,7 @@ R for the R methods. kDomainBench starts each method in the right one.
 | conda or mamba ([Miniforge](https://conda-forge.org/download/)) | the two Python environments, about 12 GB of disk |
 | A C++ compiler, `cmake` and `git` | building `louvain` for SpaGCN, fetching SpatialDE2, and the R packages |
 | R ≥ 4.4 | the six R methods. The four Python methods run without it |
+| The system libraries libcurl, OpenSSL, GMP and ImageMagick | building the R packages ([System libraries](#system-libraries)) |
 | R ≥ 4.5 with Bioconductor ≥ 3.22 (optional) | the twelve metrics of the paper ([The metric packages](#the-metric-packages)) |
 | An NVIDIA GPU with driver ≥ 525 (optional) | CellCharter, DeepST and SpatialDE2 can use one. The GPU libraries come with the environments |
 
@@ -87,7 +88,8 @@ conda's default one. Keep the variable set afterwards: it is where they are look
 The R methods use the R you already have (R ≥ 4.4, with Bioconductor 3.19 or later). With
 R 4.5, use Bioconductor 3.22 or later
 ([Troubleshooting](how-to/troubleshooting.md#bayesspace-is-installed-but-does-not-load)).
-Install the packages the methods need:
+First install the [system libraries](#system-libraries) below. Then install the packages the
+methods need:
 
 ```bash title="terminal"
 kdomainbench install r
@@ -99,7 +101,7 @@ is read-only, as with an R from a module.
 
 | Source | Packages |
 |---|---|
-| CRAN | PRECAST, DR.SC, Seurat, Rcpp, RcppArmadillo, flexclust, philentropy, fastcluster, dynamicTreeCut, purrr, deldir, glue, ggplot2, mclust (plus remotes and BiocManager to install the rest) |
+| CRAN | PRECAST, DR.SC, Seurat, Rcpp, RcppArmadillo, flexclust, philentropy, fastcluster, dynamicTreeCut, purrr, deldir, glue, ggplot2, mclust (plus BiocManager to install the rest) |
 | Bioconductor | BayesSpace, zellkonverter, SingleCellExperiment, SummarizedExperiment, scran, scater, scuttle, BiocSingular |
 | CRAN archive | SC.MEB 1.1 (no longer on CRAN) |
 | GitHub | iSC.MEB 1.0, from its authors' repository (no longer on CRAN) |
@@ -115,6 +117,23 @@ of each run.
     export KDB_R_LIB=/project/kdb_rlib
     kdomainbench install r
     ```
+
+### System libraries
+
+R builds its packages from source, and some of them need a system library with its header
+files. On Debian or Ubuntu:
+
+```bash title="terminal"
+sudo apt install libcurl4-openssl-dev libssl-dev libgmp-dev libmagick++-dev
+```
+
+The install is tested on Ubuntu 24.04. On Fedora, RHEL or Rocky the packages are named
+`libcurl-devel`, `openssl-devel`, `gmp-devel` and `ImageMagick-c++-devel`. Without root, load
+their modules or ask the administrators.
+
+When a library is missing, `kdomainbench install` ends with the packages that did not build
+and the lines of their build output that name it. Install that library and run the command
+again: it installs only what is still missing.
 
 ### The metric packages
 

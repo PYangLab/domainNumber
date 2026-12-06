@@ -1,0 +1,71 @@
+# The whole installation of the Installation page on a fresh Ubuntu, as a new user meets it.
+# After the install each job runs one method on the example sample, its metrics, the table and the figures.
+# It takes hours, so it runs by hand (Actions, "install test", Run workflow).
+name: install test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fresh-ubuntu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        method: [PRECAST, SC.MEB, BayesSpace, BNPSpace, DR.SC, iSC.MEB, CellCharter, DeepST, SpaGCN, SpatialDE2]
+    container:
+      image: ubuntu:24.04
+      volumes:
+        - /:/host
+    steps:
+      - uses: actions/checkout@v4
+      # the two conda environments need about 12 GB: remove tools of the runner that no step uses
+      - run: |
+          rm -rf /host/usr/share/dotnet /host/usr/local/lib/android /host/opt/ghc /host/opt/hostedtoolcache/CodeQL
+          df -h /
+      - shell: bash
+        run: |
+          set -o pipefail
+          bash tests/install/fresh_ubuntu.sh "$PWD" ${{ matrix.method }} 2>&1 | tee /tmp/install.log
+      - if: always()
+        shell: bash
+        run: |
+          grep -E '===== (STEP|EXIT|SUMMARY)|^FAILED|every step passed|^ERROR:|fatal error:|configure: error|Configuration failed|^Error|\* (deb|rpm):|kdomainbench: error' /tmp/install.log | awk '!seen[$0]++' | head -200
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-log-${{ matrix.method }}
+          path: |
+            /tmp/install.log
+            /tmp/bench_test/summary.csv
+            /tmp/bench_test/*.png
+            /tmp/bench_test/bench/*/*/run_info.json
+  # Without the system libraries the install must fail, and its last lines must say why.
+  missing-libraries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      image: ubuntu:24.04
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq && apt-get install -y -qq build-essential cmake git curl ca-certificates gnupg python3-pip python3-venv > /dev/null
+          curl -fsSL https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc -o /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc
+          echo "deb https://cloud.r-project.org/bin/linux/ubuntu noble-cran40/" > /etc/apt/sources.list.d/cran.list
+          apt-get update -qq && apt-get install -y -qq r-base r-base-dev > /dev/null
+          python3 -m venv /opt/work && /opt/work/bin/pip install -q .
+          if /opt/work/bin/kdomainbench install metrics > /tmp/install.log 2>&1; then echo "the install passed without the libraries"; exit 1; fi
+          tail -40 /tmp/install.log
+          # the first libraries a build misses, in the words of the packages that need them: curl and
+          # openssl name the apt package, gmp names its header, and magick is never reached without them
+          for library in libcurl4-openssl-dev libssl-dev gmp.h; do
+            tail -40 /tmp/install.log | grep -q -- "$library" || { echo "the last lines do not name $library"; exit 1; }
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: missing-libraries-log
+          path: /tmp/install.log
