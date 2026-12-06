@@ -144,9 +144,18 @@ kdb.metrics("kdb_results/DR.SC/D3_151509_5k_cpu").round(4)
 ```
 
 The result is saved as `metric.csv` in the run folder. A later call reads it back, which needs
-neither R nor `kdb_py`. `kdb.load_results` then adds the ten other metrics as columns, next to
+neither R nor `kdb_py`. `kdb.load_results` then adds the other metrics as columns, next to
 the `ARI` and `NMI` of `kdb.evaluate`. From the shell, `kdomainbench metrics kdb_results/`
-computes them for every finished run that has none yet.
+computes them for every finished run that lacks them.
+
+`metrics=` names the metrics to compute (`--metrics` on the command line). `SCS` has its own
+script and takes much longer than the other eleven, which are computed together:
+
+```python
+fast = ["ARI", "spARI", "NMI", "FM", "AMI", "Purity", "HOM", "COM", "PAS", "CHAOS", "LISI"]
+kdb.metrics("kdb_results/DR.SC/D3_151509_5k_cpu", metrics=fast)     # every metric but SCS
+kdb.metrics("kdb_results/DR.SC/D3_151509_5k_cpu")                   # later: adds SCS, reads the others back
+```
 
 | Metric | What it measures | Better | Computed with |
 |---|---|---|---|

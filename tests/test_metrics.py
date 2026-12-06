@@ -120,6 +120,67 @@ def test_cli_metrics_fills_in_the_missing_ones(run_folder, capsys):
     assert stop.value.code not in (0, None)
 
 
+def test_only_the_scripts_of_the_asked_metrics_run(run_folder):
+    """SCS has its own script, which takes far longer than the eleven of metrics.R."""
+    (metrics_module.SCRIPTS / "scs.py").write_text("raise SystemExit('boom')\n")
+    values = kdb.metrics(run_folder, metrics=["PAS", "ARI"])
+    assert list(values.index) == ["ARI", "PAS"]                 # in the order of the paper
+    stored = pd.read_csv(run_folder / "metric.csv", index_col="metric")["value"]
+    assert list(stored.index) == "ARI spARI NMI FM AMI Purity HOM COM PAS CHAOS LISI".split()   # all of metrics.R
+    summary = kdb.load_results(run_folder.parents[1])
+    assert summary.loc[0, "PAS"] == 0.5 and "SCS" not in summary
+
+    (metrics_module.SCRIPTS / "scs.py").write_text(FAKE_SCS.format(12.5))
+    (metrics_module.SCRIPTS / "metrics.R").write_text("raise SystemExit('boom')\n")
+    values = kdb.metrics(run_folder)                            # the eleven are read back, SCS is added
+    assert list(values.index) == metrics_module.METRICS and values["SCS"] == 12.5 and values["PAS"] == 0.5
+    assert kdb.metrics(run_folder, metrics="SCS").to_dict() == {"SCS": 12.5}
+
+
+def test_scs_alone_is_stored_and_listed(run_folder):
+    assert kdb.metrics(run_folder, metrics="SCS").to_dict() == {"SCS": 12.5}
+    summary = kdb.load_results(run_folder.parents[1])
+    assert summary.loc[0, "SCS"] == 12.5 and "PAS" not in summary
+
+
+def test_recompute_starts_from_an_empty_metric_csv(run_folder):
+    """Otherwise values of an earlier annotation or labelling would stand next to the new ones."""
+    kdb.metrics(run_folder)
+    (metrics_module.SCRIPTS / "scs.py").write_text(FAKE_SCS.format(""))
+    (run_folder / "cluster_results.csv").write_text("cell_id,cluster\na,1\nb,1\n")    # one domain: no SCS
+    assert pd.isna(kdb.metrics(run_folder, recompute=True)["SCS"])
+    kdb.metrics(run_folder, recompute=True, metrics="ARI")
+    assert "SCS" not in pd.read_csv(run_folder / "metric.csv", index_col="metric").index
+    (run_folder / "metric.csv").write_text("")                  # a damaged file is no obstacle
+    assert kdb.metrics(run_folder, recompute=True, metrics="ARI")["ARI"] == 0.5
+
+
+def test_the_eleven_of_metrics_r_need_no_kdb_py(run_folder, monkeypatch):
+    def interpreter(key):
+        if key == "py":
+            raise FileNotFoundError("conda env 'kdb_py' not found")
+        return sys.executable
+    monkeypatch.setattr(config, "interpreter", interpreter)
+    assert kdb.metrics(run_folder, metrics=["PAS", "LISI"]).to_dict() == {"PAS": 0.5, "LISI": 0.5}
+    with pytest.raises(FileNotFoundError, match="kdb_py"):
+        kdb.metrics(run_folder)
+
+
+def test_an_unknown_metric_is_named_before_anything_runs(run_folder):
+    with pytest.raises(ValueError, match="unknown metric 'ari2'.*ARI, spARI"):
+        kdb.metrics(run_folder, metrics=["ARI", "ari2"])
+    assert not (run_folder / "metric.log").exists() and not (run_folder / "metric.csv").exists()
+
+
+def test_cli_metrics_takes_the_metrics_to_compute(run_folder, capsys):
+    (metrics_module.SCRIPTS / "scs.py").write_text("raise SystemExit('boom')\n")
+    cli.main(["metrics", str(run_folder.parents[1]), "--metrics", "ARI", "PAS"])
+    out = capsys.readouterr().out
+    assert "computing the metrics of" in out and "PAS" in out and "SCS" not in out and "spARI" not in out
+    cli.main(["metrics", str(run_folder.parents[1]), "--metrics", "LISI"])
+    assert "reading metric.csv of" in capsys.readouterr().out
+
+
 @pytest.mark.skipif(os.environ.get("KDB_TEST_METRICS") != "1",
                     reason="needs the metric R packages and kdb_py, and about 4 minutes: set KDB_TEST_METRICS=1")
 def test_the_real_code_reproduces_the_papers_values(tmp_path):

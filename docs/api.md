@@ -40,7 +40,7 @@ results = kdb.run_all(h5ad, kmax=30, device="gpu", gpu_id=0, out_root="kdb_resul
 | [`kdb.read_clusters(path)`](reference/scores.md#kdomainbench.read_clusters) | The domains of one run folder. |
 | [`kdb.reference_annotation(h5ad, reference_key=)`](reference/scores.md#kdomainbench.reference_annotation) | The annotated domain of each spot. |
 | [`kdb.evaluate(clusters, reference, reference_key=)`](reference/scores.md#kdomainbench.evaluate) | `k_estimated`, `k_reference`, `k_error`, `ARI`, `NMI`, `n_spots_scored`. |
-| [`kdb.metrics(run, h5ad=, recompute=)`](reference/scores.md#kdomainbench.metrics) | The twelve metrics of the paper for one run, saved as `metric.csv`. |
+| [`kdb.metrics(run, h5ad=, recompute=, metrics=)`](reference/scores.md#kdomainbench.metrics) | The twelve metrics of the paper for one run, or those you name, saved as `metric.csv`. |
 | [`kdb.MetricsFailed`](reference/scores.md#kdomainbench.MetricsFailed) | Raised by `metrics` when the metric code stops. |
 | [`kdb.load_results(root, reference_key=, score=, h5ad=)`](reference/scores.md#kdomainbench.load_results) | One row per run under `root`, scored. |
 | [`kdb.k_accuracy(summary)`](reference/scores.md#kdomainbench.k_accuracy) | One row per method: mean \|k error\|, exact-k rate, mean ARI. |

@@ -94,12 +94,13 @@ kdomainbench run -m SpaGCN DR.SC -i data/D3_151509_5k.h5ad -k 30
 ## kdomainbench metrics
 
 ```text
-kdomainbench metrics [--h5ad FILE] [--force] [root]
+kdomainbench metrics [--h5ad FILE] [--force] [root] [--metrics NAME [NAME ...]]
 ```
 
-Prints the twelve metrics of the paper for every finished run under `root`, one row per run
-([Evaluate a run](../tutorials/evaluate.md#the-twelve-metrics-of-the-paper)). A run without
-`metric.csv` is computed first, which needs the metric packages
+Prints the twelve metrics of the paper, or those of `--metrics`, for every finished run under
+`root`, one row per run
+([Evaluate a run](../tutorials/evaluate.md#the-twelve-metrics-of-the-paper)). A run whose
+`metric.csv` lacks one of them is computed first, which needs the metric packages
 ([Installation](../installation.md#the-metric-packages)) and the annotation in `obs["clusters"]`.
 `kdomainbench summarize --csv` saves the metrics with the other columns of the runs.
 
@@ -107,7 +108,8 @@ Prints the twelve metrics of the paper for every finished run under `root`, one 
 |---|---|
 | `root` | Results folder. Default: `kdb_results`. |
 | `--h5ad FILE` | An input file named `<dataset>.h5ad`, for runs whose recorded input file is not on this machine: `D3_151509_5k.h5ad` for the runs of `D3_151509_5k`. Repeat it for several datasets. |
-| `--force` | Compute again for runs that already have `metric.csv`. |
+| `--force` | Discard the `metric.csv` of every run and compute again. |
+| `--metrics NAME [NAME ...]` | The metrics to compute and print, after `root`: `--metrics PAS CHAOS LISI`. Default: all twelve. `SCS` takes much longer than the others. |
 
 ## kdomainbench summarize
 

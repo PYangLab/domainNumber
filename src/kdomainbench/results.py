@@ -295,7 +295,7 @@ def load_results(root="kdb_results", reference_key="clusters", score=True, h5ad=
         that could not be scored, for example because its file has no annotation, has the
         reason in ``score_error`` and no ``k_reference``, ``k_error``, ``ARI`` or ``NMI``. With
         ``reference_key="clusters"``, a run with a ``metric.csv`` from
-        [metrics][kdomainbench.metrics] also has the ten other metrics of the paper as columns.
+        [metrics][kdomainbench.metrics] also has the other metrics of its ``metric.csv`` as columns.
         The table is empty, with the columns above, when ``root`` holds no run.
 
     Raises
@@ -371,7 +371,7 @@ def load_results(root="kdb_results", reference_key="clusters", score=True, h5ad=
             metric_csv = Path(info["out_dir"]) / "metric.csv"
             if reference_key == "clusters" and metric_csv.exists():   # metrics.R scores against obs["clusters"]
                 metric = pd.read_csv(metric_csv, index_col="metric")["value"]
-                info.update(metric.drop(["ARI", "NMI"]))                # the same two as evaluate's
+                info.update(metric.drop(["ARI", "NMI"], errors="ignore"))                # the same two as evaluate's
     if unscored:
         warnings.warn(f"successful runs without a score: {len(unscored)} (the score_error column says why). "
                       f"The first: {unscored[0]}. Pass h5ad= when the input file is elsewhere", stacklevel=2)
