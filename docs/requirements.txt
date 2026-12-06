@@ -7,3 +7,4 @@ mkdocstrings-python==2.0.10
 mkdocs-autorefs==1.4.5
 griffe==2.4.1
 pymdown-extensions==10.21.3
+mkdocs-jupyter==0.27.0
