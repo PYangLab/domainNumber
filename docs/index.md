@@ -18,6 +18,10 @@ hide:
   package runs each method from Python and compares its estimated <em>k</em>
   with the number of domains in a manual reference annotation. It is for researchers who want
   to estimate <em>k</em> for their own 10x Visium samples, or to compare k-estimation methods.
+  No annotation is needed to estimate <em>k</em>. An annotation is used only for scoring.
+</p>
+<p class="lp-sub">
+  The words used on this site are explained under <a href="quickstart.html#key-terms">Key terms</a>.
 </p>
 
 ```python
@@ -25,7 +29,7 @@ import kdomainbench as kdb
 clusters = kdb.run("SpaGCN", "sample.h5ad")
 ```
 
-[Get started](installation.md){ .md-button .md-button--primary .lp-cta }
+[Get started](quickstart.md){ .md-button .md-button--primary .lp-cta }
 [How it works](overview.md){ .md-button .lp-cta }
 
 </div>

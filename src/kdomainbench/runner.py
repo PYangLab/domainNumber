@@ -24,7 +24,7 @@ _BIG_STACK = ('ulimit -s unlimited 2>/dev/null || echo "[kdomainbench] could not
               '(ulimit -s: $(ulimit -s)). The method may stop with a stack error"; exec "$@"')
 
 
-_SPACE_RANGER = f". For a Space Ranger folder see {config.DOCS}/how-to/own_data.html"
+_SPACE_RANGER_HINT = f". For a Space Ranger folder see {config.DOCS}/how-to/own_data.html"
 
 
 class MethodFailed(RuntimeError):
@@ -52,9 +52,12 @@ def build_env(language, device, gpu_id):
     return env
 
 
-def _whole(kmax):
+def _as_whole_number(kmax):
     """``kmax`` as an int. Raises for a number that is not whole, which int() would cut."""
-    whole = int(float(kmax))
+    try:
+        whole = int(float(kmax))
+    except (TypeError, ValueError):
+        raise ValueError(f"kmax must be a whole number, not {kmax!r}") from None
     if whole != float(kmax):
         raise ValueError(f"kmax must be a whole number, not {kmax}")
     return whole
@@ -207,9 +210,9 @@ def run(method, h5ad, kmax=30, device="cpu", out_root="kdb_results", gpu_id=None
     4
     >>> kdb.run("CellCharter", "data/D3_151509_5k.h5ad", device="gpu", gpu_id=0)
     """
-    method, kmax = get_method(method), _whole(kmax)
+    method, kmax = get_method(method), _as_whole_number(kmax)
     _check_settings(method, kmax, device)
-    h5ad = h5ad_file(h5ad, _SPACE_RANGER)
+    h5ad = h5ad_file(h5ad, _SPACE_RANGER_HINT)
     interpreter = config.interpreter(method.env)    # before anything is written: a missing environment leaves no trace
     device_used = device
     if device == "gpu" and not method.gpu:
@@ -253,9 +256,9 @@ def run(method, h5ad, kmax=30, device="cpu", out_root="kdb_results", gpu_id=None
     returncode, rusage = _launch(command, run_dir, env, verbose)
     wall = time.time() - start
 
-    rss_per_mb = 1024 ** 2 if sys.platform == "darwin" else 1024    # ru_maxrss: bytes on macOS, KB on Linux
+    maxrss_units_per_mb = 1024 ** 2 if sys.platform == "darwin" else 1024    # ru_maxrss: bytes on macOS, KB on Linux
     info.update(returncode=returncode, wall_time_s=round(wall, 2),
-                peak_rss_mb=round(rusage.ru_maxrss / rss_per_mb, 1))
+                peak_rss_mb=round(rusage.ru_maxrss / maxrss_units_per_mb, 1))
     if returncode != 0:
         problem = f"exit {returncode}"
     else:
@@ -333,11 +336,11 @@ def run_all(h5ad, kmax=30, device="cpu", methods=None, out_root="kdb_results", g
     """
     if isinstance(methods, str):
         methods = [methods]
-    kmax = _whole(kmax)
+    kmax = _as_whole_number(kmax)
     todo = list(dict.fromkeys(get_method(name) for name in (list_methods() if methods is None else methods)))
     for method in todo:                         # before the first method starts, not hours later
         _check_settings(method, kmax, device)
-    h5ad = h5ad_file(h5ad, _SPACE_RANGER)
+    h5ad = h5ad_file(h5ad, _SPACE_RANGER_HINT)
     results, problems = {}, []
     for method in todo:
         try:

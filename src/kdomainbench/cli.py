@@ -83,7 +83,7 @@ def _install(args):
         sys.exit(f"kdomainbench: error: {_LINUX_ONLY}")
     envs_dir = os.environ.get("KDB_ENVS_DIR")
     if envs_dir:
-        envs_dir = config.from_here(envs_dir)
+        envs_dir = config.absolute_from_cwd(envs_dir)
     script = str(config.ENV_FILES / "install_r_packages.R")
     steps, r_library = [], None                 # every command is settled before the first one runs
     for part in parts:

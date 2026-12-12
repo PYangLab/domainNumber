@@ -1,7 +1,8 @@
 # Benchmark the ten methods
 
 This tutorial runs all ten methods on sample 151509 and asks how close each one gets to the
-reference domain number (reference k).
+reference domain number (reference k). [Key terms](../quickstart.md#key-terms) explains the
+words used here.
 
 !!! tip "Summary"
     ```python
@@ -24,7 +25,7 @@ Its reference annotation has 7 domains, six cortical layers and white matter: **
 import kdomainbench as kdb
 
 h5ad = "data/D3_151509_5k.h5ad"
-reference = kdb.reference_annotation(h5ad).to_frame("cluster")
+reference = kdb.reference_annotation(h5ad)
 kdb.pl.plot_spatial(reference, h5ad, title="Reference annotation (k = 7)", legend=True)
 ```
 
@@ -37,14 +38,15 @@ results = kdb.run_all(h5ad, kmax=30, device="cpu", out_root="bench/")
 ```
 
 `run_all` runs all ten with `kmax = 30` and otherwise as their
-[method scripts](../overview.md#method-scripts) set them.
+[method scripts](../overview.md#method-scripts) set them. It returns a dict of method name →
+labels, as `kdb.run` returns them, and writes each run to `bench/<method>/D3_151509_5k_cpu/`.
 
 ## 3. Estimated k and accuracy
 
 ```python
 summary = kdb.load_results("bench/")
 best_first = kdb.k_accuracy(summary).index      # smallest k error first, then highest ARI
-summary.set_index("method").loc[best_first, ["k_estimated", "k_error", "ARI", "NMI"]]
+summary.set_index("method").loc[best_first, ["k_estimated", "k_error", "ARI", "NMI"]].round(2)
 ```
 
 --8<-- "results_table.md"
@@ -70,9 +72,9 @@ them one order, for example `kdb.pl.plot_k_estimates(summary, order=list(best_fi
 
 ```python
 # results is what run_all returned. In a later session, name the run folders instead:
-# ok = summary[summary["success"]]
-# results = dict(zip(ok["method"], ok["out_dir"]))
-fig = kdb.pl.plot_spatial_grid(results, h5ad, ncols=5)
+# finished = summary[summary["success"]]
+# results = dict(zip(finished["method"], finished["out_dir"]))
+fig = kdb.pl.plot_spatial_grid(results, h5ad)
 ```
 
 ![Spatial domains of the ten methods on sample 151509](../assets/spatial_domains.png)
@@ -83,7 +85,8 @@ the same color in two maps does not mean the same domain.
 ## 5. The twelve metrics
 
 `kdb.metrics` scores a run with the twelve metrics of the paper, and `kdb.pl.plot_metrics`
-draws them:
+draws them. It needs the metric R packages
+([Installation](../installation.md#the-metric-packages)):
 
 ```python
 for run in summary.loc[summary["success"], "out_dir"]:
@@ -116,7 +119,7 @@ for kmax, runs in both.groupby("kmax"):
 ## From the shell
 
 ```bash title="terminal"
-kdomainbench run -m all -i data/D3_151509_5k.h5ad -o bench/
+kdomainbench run --method all --input data/D3_151509_5k.h5ad --out bench/
 kdomainbench metrics bench/
 kdomainbench summarize bench/ --csv summary.csv --plot k.png
 ```

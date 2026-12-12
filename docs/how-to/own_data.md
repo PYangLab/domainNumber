@@ -17,8 +17,9 @@ tissue. It needs no annotation. If you have one, the last step also scores the m
 
 ## 1. Make the input file
 
-Space Ranger writes one `outs/` folder per sample. Start Python in the `kdb_py` environment
-(`conda activate kdb_py`), which has scanpy, and turn the folder into one `.h5ad` file:
+Space Ranger writes one `outs/` folder per sample. Run this step in the `kdb_py` environment
+(`conda activate kdb_py`, or `conda activate $KDB_ENVS_DIR/kdb_py` when `KDB_ENVS_DIR` is set),
+which has scanpy, and turn the folder into one `.h5ad` file:
 
 ```python
 import scanpy as sc
@@ -53,7 +54,12 @@ do their own normalization.
 
 ## 2. Run methods
 
-Start with three methods to see that everything works:
+Go back to the Python that has `kdomainbench` (Installation, step 1). After an install
+[from the repository](../installation.md#step-1-install-the-package), `kdb_py` has both, so you
+can stay there.
+
+Start with three methods to see that everything works. DR.SC and iSC.MEB run in your R and
+SpaGCN in `kdb_py`, so the three test both set-ups:
 
 ```python
 import kdomainbench as kdb
@@ -82,8 +88,9 @@ summary[["method", "k_estimated"]]
 # 1   SpaGCN            4
 # 2  iSC.MEB            3
 
-ok = summary[summary["success"]]
-results = {m: kdb.read_clusters(d) for m, d in zip(ok["method"], ok["out_dir"])}
+finished = summary[summary["success"]]
+results = {method: kdb.read_clusters(run_dir)
+           for method, run_dir in zip(finished["method"], finished["out_dir"])}
 ```
 
 Without an annotation the `k_error`, `ARI` and `NMI` columns are empty, and the `score_error`
@@ -95,76 +102,43 @@ Plot the estimates and the domains, and save the figures:
 ax = kdb.pl.plot_k_estimates(summary)                      # one dot per method
 ax.figure.savefig("k_estimates.png", dpi=150, bbox_inches="tight")
 
-fig = kdb.pl.plot_spatial_grid(results, h5ad, ncols=3)     # one map per method
+fig = kdb.pl.plot_spatial_grid(results, h5ad)              # one map per method
 fig.savefig("domains.png", dpi=150)
 
 kdb.pl.plot_spatial(results["SpaGCN"], h5ad, legend=True)  # one method, with its labels named
 ```
 
-### The methods will disagree
+### The domains on the tissue image
 
-Different methods return different numbers of domains for the same sample
-([Benchmark the ten methods](../tutorials/benchmark.md#3-estimated-k-and-accuracy)).
-Read the estimates as candidates, not as the answer.
-
-**Check the domain sizes.** A domain of a few spots adds to k without being a tissue region.
-
-```python
-{name: sorted(c["cluster"].value_counts(), reverse=True) for name, c in results.items()}
-# {'DR.SC': [773, 718, 647, 468, 460, 270, 269, 236, 224, 157, 149, 137, 122, 106, 50],
-#  'SpaGCN': [1556, 1513, 1288, 429],
-#  'iSC.MEB': [3342, 1275, 169]}
-```
-
-**Check how far the methods agree.** The ARI between the domains of two methods is 1 when they
-are the same and near 0 when they are no more alike than by chance:
-
-```python
-import pandas as pd
-
-agreement = pd.DataFrame({a: {b: kdb.evaluate(results[a], results[b])["ARI"] for b in results}
-                          for a in results})
-agreement.round(2)
-```
-
-A cross table shows where two methods differ. Each row is a SpaGCN domain and each column a
-DR.SC domain, so a row spread over two columns is a domain that DR.SC splits:
-
-```python
-pd.crosstab(results["SpaGCN"]["cluster"].rename("SpaGCN"), results["DR.SC"]["cluster"].rename("DR.SC"))
-```
-
-**Compare each map with what you know of the tissue**: the histology image, marker genes, the
-expected anatomy. This draws the domains on the image:
+This draws the domains on the histology image. It needs scanpy: run it in `kdb_py`, or
+`pip install scanpy` into the Python that has `kdomainbench`:
 
 ```python
 import matplotlib.pyplot as plt
 import scanpy as sc
 
 adata = sc.read_h5ad(h5ad)
-for name, labels in results.items():
-    adata.obs[name] = labels["cluster"].reindex(adata.obs_names).astype("category")
+for name, domains in results.items():
+    adata.obs[name] = domains["cluster"].reindex(adata.obs_names).astype("category")
 sc.pl.spatial(adata, color=["SpaGCN", "DR.SC"], show=False)    # add a gene name to see a marker gene
 plt.savefig("domains_on_image.png", dpi=150, bbox_inches="tight")
 ```
 
-Keep `kmax` the same across the methods that use it, and report the k of every method you
-ran, not one number chosen afterwards. This site does not rank the methods. The paper compares
-them across many datasets ([Citation](../citation.md)).
-
 ## 4. If you have an annotation
 
 A manual annotation, for example exported from Loupe Browser as a CSV file with one row per
-barcode, becomes the reference annotation in `obs["clusters"]`:
+barcode, becomes the reference annotation in `obs["clusters"]`. An annotation of only some
+regions works too: only the annotated spots are scored, and `n_spots_scored` says how many.
+Leave the other spots empty, because a label such as `Unknown` counts as a domain.
 
 ```python
 import anndata as ad
 import pandas as pd
 
 adata = ad.read_h5ad("my_sample.h5ad")
-labels = pd.read_csv("annotation.csv", index_col=0, dtype=str).iloc[:, 0]     # barcode, label
-labels.index.isin(adata.obs_names).mean()                           # 1.0: every barcode is a spot of the file
-adata.obs["clusters"] = labels.reindex(adata.obs_names)             # spots without a label stay empty
+annotation = pd.read_csv("annotation.csv", index_col=0, dtype=str).iloc[:, 0]  # barcode, label
+annotation.index.isin(adata.obs_names).mean()                       # 1.0: every barcode is a spot of the file
+adata.obs["clusters"] = annotation.reindex(adata.obs_names)         # spots without a label stay empty
 adata.write_h5ad("my_sample.h5ad")
 ```
 
@@ -177,5 +151,7 @@ summary[["method", "k_estimated", "k_reference", "k_error", "ARI", "NMI"]]
 kdb.k_accuracy(summary)
 ```
 
-[Evaluate a run](../tutorials/evaluate.md) explains the scores. Labels from another tool are
+[Evaluate a run](../tutorials/evaluate.md) explains the scores. The twelve metrics of the
+paper (`kdb.metrics`) need an annotation of every spot, also for the four spatial ones. With an annotation of only
+some regions, use `kdb.evaluate` and leave out `kdb.metrics`. Labels from another tool are
 scored and plotted the same way ([FAQ](../faq.md#can-i-score-labels-from-another-tool)).

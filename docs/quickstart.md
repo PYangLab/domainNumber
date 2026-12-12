@@ -20,10 +20,10 @@ kdb.list_methods()                  # ['PRECAST', 'SC.MEB', ..., 'SpaGCN', 'Spat
 kdb.list_methods(gpu_only=True)     # ['CellCharter', 'DeepST', 'SpatialDE2']
 
 # 2. the example data: DLPFC sample 151509, reference k = 7
-h5ad = kdb.example_data()           # data/D3_151509_5k.h5ad, downloaded once
+h5ad = kdb.example_data()           # path of the .h5ad file data/D3_151509_5k.h5ad, downloaded once
 
 # 3. run a method
-clusters = kdb.run("SpaGCN", h5ad)
+clusters = kdb.run("SpaGCN", h5ad)  # a table: one domain label per spot, in column "cluster"
 clusters["cluster"].nunique()       # 4, the estimated k
 
 # 4. score it against the reference annotation
@@ -56,7 +56,7 @@ Steps 1 to 4 from the shell:
 ```bash title="terminal"
 kdomainbench methods                                     # the method table
 python -c "import kdomainbench as kdb; kdb.example_data()"   # the example file, to data/
-kdomainbench run -m SpaGCN -i data/D3_151509_5k.h5ad     # writes kdb_results/SpaGCN/D3_151509_5k_cpu/
+kdomainbench run --method SpaGCN --input data/D3_151509_5k.h5ad   # writes kdb_results/SpaGCN/D3_151509_5k_cpu/
 kdomainbench summarize --csv summary.csv --plot k.png    # scores every run, saves the table and the k figure
 ```
 

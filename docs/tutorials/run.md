@@ -1,7 +1,8 @@
 # Run a method
 
 `kdb.run` runs one method on one `.h5ad` file in the environment the method needs, waits for
-it, and returns one domain label per spot.
+it, and returns one domain label per spot. [Key terms](../quickstart.md#key-terms) explains the
+words used here, such as `kmax`.
 
 !!! tip "Summary"
     ```python
@@ -77,7 +78,7 @@ kdb_results/SpaGCN/D3_151509_5k_cpu/
   "device_used": "cpu",
   "gpu_id": null,
   "returncode": 0,
-  "kdomainbench": "0.1.0",
+  "kdomainbench": "<version>",
   "command": ["/path/to/envs/kdb_py/bin/python", "/path/to/methods/run_spagcn.py",
               "--data_path", "/path/to/kDomainBench/data/D3_151509_5k.h5ad",
               "--save_path", "/path/to/kdb_results/SpaGCN/D3_151509_5k_cpu/cluster_results.csv"],
@@ -164,12 +165,13 @@ kdb.run("PRECAST", h5ad, kmax=30, device="gpu", out_root="kdb_results_gpu")
 ## Command line
 
 ```bash title="terminal"
-kdomainbench run -m SpaGCN -i data/D3_151509_5k.h5ad -k 30 -d cpu
-kdomainbench run -m CellCharter DeepST -i data/D3_151509_5k.h5ad -d gpu --gpu-id 0 -o kdb_results_gpu
-kdomainbench run -m all -i data/D3_151509_5k.h5ad -d cpu
+kdomainbench run --method SpaGCN --input data/D3_151509_5k.h5ad --kmax 30 --device cpu
+kdomainbench run --method CellCharter DeepST --input data/D3_151509_5k.h5ad --device gpu --gpu-id 0 --out kdb_results_gpu
+kdomainbench run --method all --input data/D3_151509_5k.h5ad --device cpu
 ```
 
-The runs go to the same folders as from Python, and `-o DIR` replaces `kdb_results`
+The runs go to the same folders as from Python, and `--out DIR` replaces `kdb_results`. The
+short forms are `-m`, `-i`, `-k`, `-d` and `-o`
 ([Command line](../reference/cli.md#kdomainbench-run)).
 
 Next: [Evaluate a run](evaluate.md).

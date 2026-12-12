@@ -3,6 +3,18 @@
 Changes that users of kdomainbench notice, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Changed
+
+- `kmax` that is not a number now gives the message "kmax must be a whole number".
+- "Your own data" says which Python each step runs in and how to read an annotation of only
+  some regions.
+- "Run on a cluster" runs every `.h5ad` file of a folder, keeps the GPU runs in a folder of
+  their own and shows the k of each method for each file as one table.
+- Troubleshooting has a section on `ModuleNotFoundError`, and the code examples use clearer
+  names.
+
 ## 0.1.4 (2026-12-06)
 
 ### Added

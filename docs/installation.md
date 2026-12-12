@@ -39,7 +39,8 @@ R for the R methods. kDomainBench starts each method in the right one.
 pip install kdomainbench
 ```
 
-Any Python 3.10 or later will do, for example a conda environment of your own. The package
+Any Python 3.10 or later will do, for example a conda environment of your own
+(`conda create -n kdb python=3.12`, then `conda activate kdb`). The package
 brings one script per method, the two environment files and the installer of the R packages.
 
 ??? note "From the repository"

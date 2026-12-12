@@ -101,8 +101,8 @@ def metrics(run, h5ad=None, recompute=False, metrics=None):
         ("metrics.R", [name for name in METRICS if name != "SCS"], "metrics"),
         ("scs.py", ["SCS"], "py"),
     ]
-    todo = [(script, its, key) for script, its, key in scripts
-            if set(its) & set(names) and not set(its) <= set(stored.index)]
+    todo = [(script, script_metrics, interpreter_key) for script, script_metrics, interpreter_key in scripts
+            if set(script_metrics) & set(names) and not set(script_metrics) <= set(stored.index)]
     if not todo:
         return stored[names]
     if h5ad is None:
@@ -121,22 +121,22 @@ def metrics(run, h5ad=None, recompute=False, metrics=None):
         log.write(f"[kdomainbench] metrics of {run} on {h5ad}\n")
         labels_csv = Path(scratch) / "cluster_results.csv"
         clusters.to_csv(labels_csv)                 # spot_id,cluster: the header both scripts read
-        for script, _, key in todo:
-            interpreter = config.interpreter(key)   # looked up for the scripts that run: the eleven need no kdb_py
-            env = config.child_env("R", metrics=True) if key == "metrics" else config.child_env("Python")
+        for script, _, interpreter_key in todo:
+            interpreter = config.interpreter(interpreter_key)   # only for the scripts that run: the eleven need no kdb_py
+            env = config.child_env("R", metrics=True) if interpreter_key == "metrics" else config.child_env("Python")
             script_csv = Path(scratch) / f"{script}.csv"
-            done = subprocess.run([interpreter, str(SCRIPTS / script), str(h5ad), str(labels_csv), str(script_csv)],
-                                  env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            log.write(f"[kdomainbench] {interpreter} {script}\n{done.stdout}")
+            result = subprocess.run([interpreter, str(SCRIPTS / script), str(h5ad), str(labels_csv), str(script_csv)],
+                                    env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            log.write(f"[kdomainbench] {interpreter} {script}\n{result.stdout}")
             log.flush()
-            if done.returncode:
-                tail = "".join(done.stdout.splitlines(True)[-20:])
-                raise MetricsFailed(f"{script} failed (exit {done.returncode}), see {log_path}\n{tail}")
+            if result.returncode:
+                tail = "".join(result.stdout.splitlines(True)[-20:])
+                raise MetricsFailed(f"{script} failed (exit {result.returncode}), see {log_path}\n{tail}")
             tables.append(pd.read_csv(script_csv))
     computed = pd.concat(tables, ignore_index=True).set_index("metric")["value"]    # as the paper's merge_scs.py
     # SCS compares the labels with their shuffles, so one domain has none (as in the paper's results).
     undefined = {"SCS"} if clusters["cluster"].nunique() == 1 else set()
-    expected = [name for _, its, _ in todo for name in its]
+    expected = [name for _, script_metrics, _ in todo for name in script_metrics]
     missing = [name for name in expected if pd.isna(computed.get(name)) and name not in undefined]
     if missing:
         hint = " (PASTE's code returns no SCS with pandas 3 or later in kdb_py)" if missing == ["SCS"] else ""

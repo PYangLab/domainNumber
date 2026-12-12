@@ -6,6 +6,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+# The twelve metrics of the paper, by the names metric.csv uses: adjusted Rand index, spatially
+# aware ARI, normalized mutual information, Fowlkes-Mallows index, adjusted mutual information,
+# purity, homogeneity, completeness, percentage of abnormal spots, spatial chaos score, local
+# inverse Simpson index, spatial coherence score.
 METRICS = ["ARI", "spARI", "NMI", "FM", "AMI", "Purity", "HOM", "COM", "PAS", "CHAOS", "LISI", "SCS"]
 _BARCODE_COLUMNS = ("spot_id", "cell_id")       # the second is what iSC.MEB writes
 _ACCEPTED = {"clusters": "a run folder, the table from kdb.run or kdb.read_clusters, or a pandas Series indexed by "
