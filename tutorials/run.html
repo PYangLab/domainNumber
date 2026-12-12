@@ -1309,7 +1309,8 @@
 
 <h1 id="run-a-method">Run a method<a class="headerlink" href="#run-a-method" title="Permanent link">&para;</a></h1>
 <p><code>kdb.run</code> runs one method on one <code>.h5ad</code> file in the environment the method needs, waits for
-it, and returns one domain label per spot.</p>
+it, and returns one domain label per spot. <a href="../quickstart.html#key-terms">Key terms</a> explains the
+words used here, such as <code>kmax</code>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Summary</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">kdomainbench</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kdb</span>
@@ -1366,7 +1367,7 @@ from kDomainBench:</p>
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span><span class="nt">"device_used"</span><span class="p">:</span><span class="w"> </span><span class="s2">"cpu"</span><span class="p">,</span>
 <a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="nt">"gpu_id"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
 <a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">  </span><span class="nt">"returncode"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span><span class="nt">"kdomainbench"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0.1.0"</span><span class="p">,</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span><span class="nt">"kdomainbench"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;version&gt;"</span><span class="p">,</span>
 <a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"/path/to/envs/kdb_py/bin/python"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/path/to/methods/run_spagcn.py"</span><span class="p">,</span>
 <a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">              </span><span class="s2">"--data_path"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/path/to/kDomainBench/data/D3_151509_5k.h5ad"</span><span class="p">,</span>
 <a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">              </span><span class="s2">"--save_path"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/path/to/kdb_results/SpaGCN/D3_151509_5k_cpu/cluster_results.csv"</span><span class="p">],</span>
@@ -1468,11 +1469,12 @@ of the package's <code>methods/</code> folder, or the CellCharter <code>spatial_
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="c1"># UserWarning: PRECAST has no GPU implementation. It runs on the CPU.</span>
 </code></pre></div>
 <h2 id="command-line">Command line<a class="headerlink" href="#command-line" title="Permanent link">&para;</a></h2>
-<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span>SpaGCN<span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-k<span class="w"> </span><span class="m">30</span><span class="w"> </span>-d<span class="w"> </span>cpu
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span>CellCharter<span class="w"> </span>DeepST<span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-d<span class="w"> </span>gpu<span class="w"> </span>--gpu-id<span class="w"> </span><span class="m">0</span><span class="w"> </span>-o<span class="w"> </span>kdb_results_gpu
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>kdomainbench<span class="w"> </span>run<span class="w"> </span>-m<span class="w"> </span>all<span class="w"> </span>-i<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>-d<span class="w"> </span>cpu
+<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>kdomainbench<span class="w"> </span>run<span class="w"> </span>--method<span class="w"> </span>SpaGCN<span class="w"> </span>--input<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>--kmax<span class="w"> </span><span class="m">30</span><span class="w"> </span>--device<span class="w"> </span>cpu
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>kdomainbench<span class="w"> </span>run<span class="w"> </span>--method<span class="w"> </span>CellCharter<span class="w"> </span>DeepST<span class="w"> </span>--input<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>--device<span class="w"> </span>gpu<span class="w"> </span>--gpu-id<span class="w"> </span><span class="m">0</span><span class="w"> </span>--out<span class="w"> </span>kdb_results_gpu
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>kdomainbench<span class="w"> </span>run<span class="w"> </span>--method<span class="w"> </span>all<span class="w"> </span>--input<span class="w"> </span>data/D3_151509_5k.h5ad<span class="w"> </span>--device<span class="w"> </span>cpu
 </code></pre></div>
-<p>The runs go to the same folders as from Python, and <code>-o DIR</code> replaces <code>kdb_results</code>
+<p>The runs go to the same folders as from Python, and <code>--out DIR</code> replaces <code>kdb_results</code>. The
+short forms are <code>-m</code>, <code>-i</code>, <code>-k</code>, <code>-d</code> and <code>-o</code>
 (<a href="../reference/cli.html#kdomainbench-run">Command line</a>).</p>
 <p>Next: <a href="evaluate.html">Evaluate a run</a>.</p>
 

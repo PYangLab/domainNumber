@@ -766,9 +766,9 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#the-methods-will-disagree" class="md-nav__link">
+  <a href="#the-domains-on-the-tissue-image" class="md-nav__link">
     <span class="md-ellipsis">
-      The methods will disagree
+      The domains on the tissue image
     </span>
   </a>
   
@@ -1246,9 +1246,9 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#the-methods-will-disagree" class="md-nav__link">
+  <a href="#the-domains-on-the-tissue-image" class="md-nav__link">
     <span class="md-ellipsis">
-      The methods will disagree
+      The domains on the tissue image
     </span>
   </a>
   
@@ -1299,8 +1299,9 @@ tissue. It needs no annotation. If you have one, the last step also scores the m
 </code></pre></div>
 </div>
 <h2 id="1-make-the-input-file">1. Make the input file<a class="headerlink" href="#1-make-the-input-file" title="Permanent link">&para;</a></h2>
-<p>Space Ranger writes one <code>outs/</code> folder per sample. Start Python in the <code>kdb_py</code> environment
-(<code>conda activate kdb_py</code>), which has scanpy, and turn the folder into one <code>.h5ad</code> file:</p>
+<p>Space Ranger writes one <code>outs/</code> folder per sample. Run this step in the <code>kdb_py</code> environment
+(<code>conda activate kdb_py</code>, or <code>conda activate $KDB_ENVS_DIR/kdb_py</code> when <code>KDB_ENVS_DIR</code> is set),
+which has scanpy, and turn the folder into one <code>.h5ad</code> file:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">scanpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sc</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">adata</span> <span class="o">=</span> <span class="n">sc</span><span class="o">.</span><span class="n">read_visium</span><span class="p">(</span><span class="s2">"path/to/sample/outs"</span><span class="p">)</span>     <span class="c1"># reads filtered_feature_bc_matrix.h5 and spatial/</span>
@@ -1331,7 +1332,11 @@ the reference annotation, so rename that column when it holds something else, su
 clusters from scanpy.</p>
 </details>
 <h2 id="2-run-methods">2. Run methods<a class="headerlink" href="#2-run-methods" title="Permanent link">&para;</a></h2>
-<p>Start with three methods to see that everything works:</p>
+<p>Go back to the Python that has <code>kdomainbench</code> (Installation, step 1). After an install
+<a href="../installation.html#step-1-install-the-package">from the repository</a>, <code>kdb_py</code> has both, so you
+can stay there.</p>
+<p>Start with three methods to see that everything works. DR.SC and iSC.MEB run in your R and
+SpaGCN in <code>kdb_py</code>, so the three test both set-ups:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">kdomainbench</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kdb</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">h5ad</span> <span class="o">=</span> <span class="s2">"my_sample.h5ad"</span>
@@ -1352,8 +1357,9 @@ ten run.</p>
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1"># 1   SpaGCN            4</span>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="c1"># 2  iSC.MEB            3</span>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">ok</span> <span class="o">=</span> <span class="n">summary</span><span class="p">[</span><span class="n">summary</span><span class="p">[</span><span class="s2">"success"</span><span class="p">]]</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">results</span> <span class="o">=</span> <span class="p">{</span><span class="n">m</span><span class="p">:</span> <span class="n">kdb</span><span class="o">.</span><span class="n">read_clusters</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ok</span><span class="p">[</span><span class="s2">"method"</span><span class="p">],</span> <span class="n">ok</span><span class="p">[</span><span class="s2">"out_dir"</span><span class="p">])}</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">finished</span> <span class="o">=</span> <span class="n">summary</span><span class="p">[</span><span class="n">summary</span><span class="p">[</span><span class="s2">"success"</span><span class="p">]]</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">results</span> <span class="o">=</span> <span class="p">{</span><span class="n">method</span><span class="p">:</span> <span class="n">kdb</span><span class="o">.</span><span class="n">read_clusters</span><span class="p">(</span><span class="n">run_dir</span><span class="p">)</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>           <span class="k">for</span> <span class="n">method</span><span class="p">,</span> <span class="n">run_dir</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">finished</span><span class="p">[</span><span class="s2">"method"</span><span class="p">],</span> <span class="n">finished</span><span class="p">[</span><span class="s2">"out_dir"</span><span class="p">])}</span>
 </code></pre></div>
 <p>Without an annotation the <code>k_error</code>, <code>ARI</code> and <code>NMI</code> columns are empty, and the <code>score_error</code>
 column says <code>no reference annotation</code>.</p>
@@ -1361,66 +1367,46 @@ column says <code>no reference annotation</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">ax</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_k_estimates</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>                      <span class="c1"># one dot per method</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">ax</span><span class="o">.</span><span class="n">figure</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"k_estimates.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s2">"tight"</span><span class="p">)</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">fig</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_spatial_grid</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">h5ad</span><span class="p">,</span> <span class="n">ncols</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>     <span class="c1"># one map per method</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">fig</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_spatial_grid</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">h5ad</span><span class="p">)</span>              <span class="c1"># one map per method</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"domains.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">)</span>
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">kdb</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">plot_spatial</span><span class="p">(</span><span class="n">results</span><span class="p">[</span><span class="s2">"SpaGCN"</span><span class="p">],</span> <span class="n">h5ad</span><span class="p">,</span> <span class="n">legend</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># one method, with its labels named</span>
 </code></pre></div>
-<h3 id="the-methods-will-disagree">The methods will disagree<a class="headerlink" href="#the-methods-will-disagree" title="Permanent link">&para;</a></h3>
-<p>Different methods return different numbers of domains for the same sample
-(<a href="../tutorials/benchmark.html#3-estimated-k-and-accuracy">Benchmark the ten methods</a>).
-Read the estimates as candidates, not as the answer.</p>
-<p><strong>Check the domain sizes.</strong> A domain of a few spots adds to k without being a tissue region.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="s2">"cluster"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">(),</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1"># {'DR.SC': [773, 718, 647, 468, 460, 270, 269, 236, 224, 157, 149, 137, 122, 106, 50],</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1">#  'SpaGCN': [1556, 1513, 1288, 429],</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1">#  'iSC.MEB': [3342, 1275, 169]}</span>
+<h3 id="the-domains-on-the-tissue-image">The domains on the tissue image<a class="headerlink" href="#the-domains-on-the-tissue-image" title="Permanent link">&para;</a></h3>
+<p>This draws the domains on the histology image. It needs scanpy: run it in <code>kdb_py</code>, or
+<code>pip install scanpy</code> into the Python that has <code>kdomainbench</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">scanpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sc</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">adata</span> <span class="o">=</span> <span class="n">sc</span><span class="o">.</span><span class="n">read_h5ad</span><span class="p">(</span><span class="n">h5ad</span><span class="p">)</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">domains</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">adata</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">domains</span><span class="p">[</span><span class="s2">"cluster"</span><span class="p">]</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">adata</span><span class="o">.</span><span class="n">obs_names</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"category"</span><span class="p">)</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">sc</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">spatial</span><span class="p">(</span><span class="n">adata</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="p">[</span><span class="s2">"SpaGCN"</span><span class="p">,</span> <span class="s2">"DR.SC"</span><span class="p">],</span> <span class="n">show</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>    <span class="c1"># add a gene name to see a marker gene</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"domains_on_image.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s2">"tight"</span><span class="p">)</span>
 </code></pre></div>
-<p><strong>Check how far the methods agree.</strong> The <abbr title="Adjusted Rand index: agreement between two groupings of the spots. 1 = identical, about 0 = no better than chance.">ARI</abbr> between the domains of two methods is 1 when they
-are the same and near 0 when they are no more alike than by chance:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">agreement</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="n">a</span><span class="p">:</span> <span class="p">{</span><span class="n">b</span><span class="p">:</span> <span class="n">kdb</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">results</span><span class="p">[</span><span class="n">a</span><span class="p">],</span> <span class="n">results</span><span class="p">[</span><span class="n">b</span><span class="p">])[</span><span class="s2">"ARI"</span><span class="p">]</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">results</span><span class="p">}</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>                          <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">results</span><span class="p">})</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">agreement</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</code></pre></div>
-<p>A cross table shows where two methods differ. Each row is a SpaGCN domain and each column a
-DR.SC domain, so a row spread over two columns is a domain that DR.SC splits:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">pd</span><span class="o">.</span><span class="n">crosstab</span><span class="p">(</span><span class="n">results</span><span class="p">[</span><span class="s2">"SpaGCN"</span><span class="p">][</span><span class="s2">"cluster"</span><span class="p">]</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"SpaGCN"</span><span class="p">),</span> <span class="n">results</span><span class="p">[</span><span class="s2">"DR.SC"</span><span class="p">][</span><span class="s2">"cluster"</span><span class="p">]</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"DR.SC"</span><span class="p">))</span>
-</code></pre></div>
-<p><strong>Compare each map with what you know of the tissue</strong>: the histology image, marker genes, the
-expected anatomy. This draws the domains on the image:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">scanpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sc</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">adata</span> <span class="o">=</span> <span class="n">sc</span><span class="o">.</span><span class="n">read_h5ad</span><span class="p">(</span><span class="n">h5ad</span><span class="p">)</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">labels</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    <span class="n">adata</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">labels</span><span class="p">[</span><span class="s2">"cluster"</span><span class="p">]</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">adata</span><span class="o">.</span><span class="n">obs_names</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"category"</span><span class="p">)</span>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="n">sc</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">spatial</span><span class="p">(</span><span class="n">adata</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="p">[</span><span class="s2">"SpaGCN"</span><span class="p">,</span> <span class="s2">"DR.SC"</span><span class="p">],</span> <span class="n">show</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>    <span class="c1"># add a gene name to see a marker gene</span>
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"domains_on_image.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s2">"tight"</span><span class="p">)</span>
-</code></pre></div>
-<p>Keep <code>kmax</code> the same across the methods that use it, and report the k of every method you
-ran, not one number chosen afterwards. This site does not rank the methods. The paper compares
-them across many datasets (<a href="../citation.html">Citation</a>).</p>
 <h2 id="4-if-you-have-an-annotation">4. If you have an annotation<a class="headerlink" href="#4-if-you-have-an-annotation" title="Permanent link">&para;</a></h2>
 <p>A manual annotation, for example exported from Loupe Browser as a CSV file with one row per
-barcode, becomes the reference annotation in <code>obs["clusters"]</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">anndata</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ad</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">adata</span> <span class="o">=</span> <span class="n">ad</span><span class="o">.</span><span class="n">read_h5ad</span><span class="p">(</span><span class="s2">"my_sample.h5ad"</span><span class="p">)</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">labels</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"annotation.csv"</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>     <span class="c1"># barcode, label</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">labels</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">adata</span><span class="o">.</span><span class="n">obs_names</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>                           <span class="c1"># 1.0: every barcode is a spot of the file</span>
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="n">adata</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="s2">"clusters"</span><span class="p">]</span> <span class="o">=</span> <span class="n">labels</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">adata</span><span class="o">.</span><span class="n">obs_names</span><span class="p">)</span>             <span class="c1"># spots without a label stay empty</span>
-<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="n">adata</span><span class="o">.</span><span class="n">write_h5ad</span><span class="p">(</span><span class="s2">"my_sample.h5ad"</span><span class="p">)</span>
+barcode, becomes the reference annotation in <code>obs["clusters"]</code>. An annotation of only some
+regions works too: only the annotated spots are scored, and <code>n_spots_scored</code> says how many.
+Leave the other spots empty, because a label such as <code>Unknown</code> counts as a domain.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">anndata</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ad</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">adata</span> <span class="o">=</span> <span class="n">ad</span><span class="o">.</span><span class="n">read_h5ad</span><span class="p">(</span><span class="s2">"my_sample.h5ad"</span><span class="p">)</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">annotation</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"annotation.csv"</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>  <span class="c1"># barcode, label</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">annotation</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">adata</span><span class="o">.</span><span class="n">obs_names</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>                       <span class="c1"># 1.0: every barcode is a spot of the file</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">adata</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="s2">"clusters"</span><span class="p">]</span> <span class="o">=</span> <span class="n">annotation</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">adata</span><span class="o">.</span><span class="n">obs_names</span><span class="p">)</span>         <span class="c1"># spots without a label stay empty</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">adata</span><span class="o">.</span><span class="n">write_h5ad</span><span class="p">(</span><span class="s2">"my_sample.h5ad"</span><span class="p">)</span>
 </code></pre></div>
 <p>The runs need not be repeated. <code>load_results</code> reads the annotation from the file and now scores
 each run:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">load_results</span><span class="p">(</span><span class="s2">"my_results/"</span><span class="p">)</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">summary</span><span class="p">[[</span><span class="s2">"method"</span><span class="p">,</span> <span class="s2">"k_estimated"</span><span class="p">,</span> <span class="s2">"k_reference"</span><span class="p">,</span> <span class="s2">"k_error"</span><span class="p">,</span> <span class="s2">"ARI"</span><span class="p">,</span> <span class="s2">"NMI"</span><span class="p">]]</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">kdb</span><span class="o">.</span><span class="n">k_accuracy</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">kdb</span><span class="o">.</span><span class="n">load_results</span><span class="p">(</span><span class="s2">"my_results/"</span><span class="p">)</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">summary</span><span class="p">[[</span><span class="s2">"method"</span><span class="p">,</span> <span class="s2">"k_estimated"</span><span class="p">,</span> <span class="s2">"k_reference"</span><span class="p">,</span> <span class="s2">"k_error"</span><span class="p">,</span> <span class="s2">"ARI"</span><span class="p">,</span> <span class="s2">"NMI"</span><span class="p">]]</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">kdb</span><span class="o">.</span><span class="n">k_accuracy</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
 </code></pre></div>
-<p><a href="../tutorials/evaluate.html">Evaluate a run</a> explains the scores. Labels from another tool are
+<p><a href="../tutorials/evaluate.html">Evaluate a run</a> explains the scores. The twelve metrics of the
+paper (<code>kdb.metrics</code>) need an annotation of every spot, also for the four spatial ones. With an annotation of only
+some regions, use <code>kdb.evaluate</code> and leave out <code>kdb.metrics</code>. Labels from another tool are
 scored and plotted the same way (<a href="../faq.html#can-i-score-labels-from-another-tool">FAQ</a>).</p>
 
 

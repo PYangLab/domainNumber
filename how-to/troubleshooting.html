@@ -798,6 +798,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-module-is-not-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      A module is not found
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-variable-points-to-the-wrong-file" class="md-nav__link">
     <span class="md-ellipsis">
       A variable points to the wrong file
@@ -1311,6 +1320,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-module-is-not-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      A module is not found
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-variable-points-to-the-wrong-file" class="md-nav__link">
     <span class="md-ellipsis">
       A variable points to the wrong file
@@ -1452,36 +1470,43 @@ point kDomainBench to it with the matching variable
 <p>When the environments exist already in a folder of their own, a new shell or a job has lost
 <code>KDB_ENVS_DIR</code>. The same holds for <code>KDB_R_LIB</code> when <code>kdomainbench check</code> misses R packages that
 are installed. Put both <code>export</code> lines into <code>~/.bashrc</code> or the job script.</p>
+<h2 id="a-module-is-not-found">A module is not found<a class="headerlink" href="#a-module-is-not-found" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ModuleNotFoundError: No module named 'kdomainbench'
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ModuleNotFoundError: No module named 'scanpy'
+</code></pre></div>
+<p>The Python you are in lacks the package. <code>kdomainbench</code> is in the Python of
+<a href="../installation.html#step-1-install-the-package">Installation, step 1</a>, scanpy in <code>kdb_py</code>.
+Switch with <code>conda activate</code>, or <code>pip install scanpy</code> into the Python that has <code>kdomainbench</code>.</p>
 <h2 id="a-variable-points-to-the-wrong-file">A variable points to the wrong file<a class="headerlink" href="#a-variable-points-to-the-wrong-file" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>FileNotFoundError: KDB_PY_PYTHON points to &lt;path&gt;, which is not an interpreter
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>FileNotFoundError: KDB_PY_PYTHON points to &lt;path&gt;, which is not an interpreter
 </code></pre></div>
 <p>The variable holds a path that does not exist or cannot be executed. It must be the
 environment's <code>python</code> (or <code>Rscript</code> for <code>KDB_RSCRIPT</code>), not its folder.</p>
 <h2 id="the-labels-and-the-annotation-share-no-spot">The labels and the annotation share no spot<a class="headerlink" href="#the-labels-and-the-annotation-share-no-spot" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ValueError: the clusters and the reference annotation share no spot. Both must be indexed by the same spot barcodes (a label is for 'AAACAAGTATCTCCCA-1', an annotation for 'AAACAAGTATCTCCCA-1.2')
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ValueError: the clusters and the reference annotation share no spot. Both must be indexed by the same spot barcodes (a label is for 'AAACAAGTATCTCCCA-1', an annotation for 'AAACAAGTATCTCCCA-1.2')
 </code></pre></div>
 <p>The labels and the annotation use different spot barcodes, for example with and without a
 suffix. The message shows one barcode of each. Both must be indexed by the <code>obs_names</code> of the
 input file.</p>
 <h2 id="runs-are-not-scored-or-only-some-of-their-spots">Runs are not scored, or only some of their spots<a class="headerlink" href="#runs-are-not-scored-or-only-some-of-their-spots" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>UserWarning: successful runs without a score: 2 (the score_error column says why). The first: input file not found: ...
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>UserWarning: 1287 of 4786 labels belong to no spot of the input file and are not scored: ...
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>UserWarning: successful runs without a score: 2 (the score_error column says why). The first: input file not found: ...
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>UserWarning: 1287 of 4786 labels belong to no spot of the input file and are not scored: ...
 </code></pre></div>
 <p>The first: the runs were made on another machine, or the input file was moved. Name the file
 as it is here with <code>h5ad=</code> (<code>--h5ad</code> on the command line). The second: some labels and the
 file do not use the same spot barcodes, for example with and without the <code>-1</code> suffix.</p>
 <h2 id="the-file-has-no-annotation">The file has no annotation<a class="headerlink" href="#the-file-has-no-annotation" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>KeyError: no reference annotation: obs has no column 'clusters' (its columns: ...)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>KeyError: no reference annotation: obs has no column 'clusters' (its columns: ...)
 </code></pre></div>
 <p>The input file has no <code>obs["clusters"]</code>. Add the annotation
 (<a href="own_data.html#4-if-you-have-an-annotation">Your own data</a>), or name the column that holds it
 with <code>reference_key=</code> (<code>--reference-key</code> on the command line).</p>
 <h2 id="bnpspace-and-kmax">BNPSpace and <code>kmax</code><a class="headerlink" href="#bnpspace-and-kmax" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>ValueError: BNPSpace accepts kmax up to 30
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>ValueError: BNPSpace accepts kmax up to 30
 </code></pre></div>
 <p>BNPSpace's own code allows at most 30 domains. Run it with <code>kmax=30</code> (<code>-k 30</code>) or less.</p>
 <h2 id="the-stack-limit">The stack limit<a class="headerlink" href="#the-stack-limit" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>[kdomainbench] could not raise the stack limit ...
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>[kdomainbench] could not raise the stack limit ...
 </code></pre></div>
 <p>PRECAST and iSC.MEB need more stack memory than most systems allow by default, and
 kDomainBench raises the limit for them (<code>ulimit -s unlimited</code>). This line in their log means
@@ -1495,30 +1520,30 @@ so run it once where there is internet. <code>BASILISK_EXTERNAL_DIR</code> moves
 <p>SpaGCN needs <code>louvain</code>, which has no prebuilt package (wheel) for Python 3.12, so <code>pip</code> builds it
 from source. That needs a C++ compiler and <code>cmake</code> on <code>PATH</code>.</p>
 <h2 id="an-r-package-does-not-build">An R package does not build<a class="headerlink" href="#an-r-package-does-not-build" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>Packages that did not build, with the reason from their build output. ...
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>  curl: * deb: libcurl4-openssl-dev (Debian, Ubuntu, etc)
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>  ...
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>Error: not installed: Seurat, PRECAST, ...
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>Packages that did not build, with the reason from their build output. ...
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>  curl: * deb: libcurl4-openssl-dev (Debian, Ubuntu, etc)
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>  ...
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>Error: not installed: Seurat, PRECAST, ...
 </code></pre></div>
 <p>A system library or its header files are missing. Install the ones the lines name, or load
 their module (<a href="../installation.html#system-libraries">System libraries</a>), and run
 <code>kdomainbench install r</code> or <code>kdomainbench install metrics</code> again. A package without a line of
 its own most often failed because a package it needs did. Its full build output is further up.</p>
 <h2 id="bayesspace-is-installed-but-does-not-load">BayesSpace is installed but does not load<a class="headerlink" href="#bayesspace-is-installed-but-does-not-load" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>BayesSpace is installed but does not load: namespace 'xgboost' 3.2.1.1 is being loaded, but &lt; 2.0.0 is required
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>BayesSpace is installed but does not load: namespace 'xgboost' 3.2.1.1 is being loaded, but &lt; 2.0.0 is required
 </code></pre></div>
 <p>The BayesSpace of <abbr title="The repository of R packages for genomics.">Bioconductor</abbr> 3.21 asks for an xgboost that CRAN no longer has. Update
 <abbr title="The repository of R packages for genomics.">Bioconductor</abbr>, which needs R 4.5, and install again:</p>
-<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Rscript<span class="w"> </span>-e<span class="w"> </span><span class="s1">'BiocManager::install(version = "3.22")'</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>kdomainbench<span class="w"> </span>install<span class="w"> </span>r
+<div class="highlight"><span class="filename">terminal</span><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>Rscript<span class="w"> </span>-e<span class="w"> </span><span class="s1">'BiocManager::install(version = "3.22")'</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>kdomainbench<span class="w"> </span>install<span class="w"> </span>r
 </code></pre></div>
 <h2 id="a-method-uses-too-many-cores">A method uses too many cores<a class="headerlink" href="#a-method-uses-too-many-cores" title="Permanent link">&para;</a></h2>
 <p>PRECAST forks workers. <code>PRECAST_CORES</code> caps them (default 4). CellCharter, DeepST and SpaGCN use
 every core of the machine unless <code>OMP_NUM_THREADS</code> says how many, and SpaGCN also reads
 <code>NUMBA_NUM_THREADS</code> (<a href="cluster.html#2-submit-one-job-per-method">Run on a cluster</a>).</p>
 <h2 id="the-twelve-metrics-fail">The twelve metrics fail<a class="headerlink" href="#the-twelve-metrics-fail" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>MetricsFailed: metrics.R failed (exit 1), see &lt;run folder&gt;/metric.log
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>MetricsFailed: no value for SCS (PASTE's code returns no SCS with pandas 3 or later in kdb_py), see &lt;run folder&gt;/metric.log
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>MetricsFailed: metrics.R failed (exit 1), see &lt;run folder&gt;/metric.log
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>MetricsFailed: no value for SCS (PASTE's code returns no SCS with pandas 3 or later in kdb_py), see &lt;run folder&gt;/metric.log
 </code></pre></div>
 <p>The first is most often a missing R package: install them as in
 <a href="../installation.html#the-metric-packages">The metric packages</a> and run

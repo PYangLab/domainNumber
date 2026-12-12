@@ -1287,7 +1287,8 @@
 <p>A run gives one domain label per spot. <code>kdb.evaluate</code> compares them with the reference
 annotation: how far the estimated k is from the reference k, and how well the domains agree
 with the annotated ones. The examples score the runs of <a href="run.html">Run a method</a>, and the input
-file needs a reference annotation in <code>obs["clusters"]</code>.</p>
+file needs a reference annotation in <code>obs["clusters"]</code>. <a href="../quickstart.html#key-terms">Key terms</a>
+explains the words used here.</p>
 <div class="admonition tip">
 <p class="admonition-title">Summary</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">kdomainbench</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kdb</span>
@@ -1313,8 +1314,7 @@ or the annotation itself as a Series indexed by spot:</p>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">kdb</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">clusters</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">kdb</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">clusters</span><span class="p">,</span> <span class="n">h5ad</span><span class="p">,</span> <span class="n">reference_key</span><span class="o">=</span><span class="s2">"layer_guess"</span><span class="p">)</span>        <span class="c1"># another column of the file</span>
 </code></pre></div>
-<p>Another run in its place compares two methods
-(<a href="../how-to/own_data.html#the-methods-will-disagree">Your own data</a>). Labels from another tool are
+<p>Another run in its place compares two methods. Labels from another tool are
 scored the same way, as a pandas Series indexed by spot barcode
 (<a href="../faq.html#can-i-score-labels-from-another-tool">FAQ</a>).</p>
 <h2 id="what-each-score-measures">What each score measures<a class="headerlink" href="#what-each-score-measures" title="Permanent link">&para;</a></h2>
@@ -1461,8 +1461,8 @@ the <code>ARI</code> and <code>NMI</code> of <code>kdb.evaluate</code>. From the
 computes them for every finished run that lacks them.</p>
 <p><code>metrics=</code> names the metrics to compute (<code>--metrics</code> on the command line). <code>SCS</code> has its own
 script and takes much longer than the other eleven, which are computed together:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">fast</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ARI"</span><span class="p">,</span> <span class="s2">"spARI"</span><span class="p">,</span> <span class="s2">"NMI"</span><span class="p">,</span> <span class="s2">"FM"</span><span class="p">,</span> <span class="s2">"AMI"</span><span class="p">,</span> <span class="s2">"Purity"</span><span class="p">,</span> <span class="s2">"HOM"</span><span class="p">,</span> <span class="s2">"COM"</span><span class="p">,</span> <span class="s2">"PAS"</span><span class="p">,</span> <span class="s2">"CHAOS"</span><span class="p">,</span> <span class="s2">"LISI"</span><span class="p">]</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">kdb</span><span class="o">.</span><span class="n">metrics</span><span class="p">(</span><span class="s2">"kdb_results/DR.SC/D3_151509_5k_cpu"</span><span class="p">,</span> <span class="n">metrics</span><span class="o">=</span><span class="n">fast</span><span class="p">)</span>     <span class="c1"># every metric but SCS</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">without_scs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ARI"</span><span class="p">,</span> <span class="s2">"spARI"</span><span class="p">,</span> <span class="s2">"NMI"</span><span class="p">,</span> <span class="s2">"FM"</span><span class="p">,</span> <span class="s2">"AMI"</span><span class="p">,</span> <span class="s2">"Purity"</span><span class="p">,</span> <span class="s2">"HOM"</span><span class="p">,</span> <span class="s2">"COM"</span><span class="p">,</span> <span class="s2">"PAS"</span><span class="p">,</span> <span class="s2">"CHAOS"</span><span class="p">,</span> <span class="s2">"LISI"</span><span class="p">]</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">kdb</span><span class="o">.</span><span class="n">metrics</span><span class="p">(</span><span class="s2">"kdb_results/DR.SC/D3_151509_5k_cpu"</span><span class="p">,</span> <span class="n">metrics</span><span class="o">=</span><span class="n">without_scs</span><span class="p">)</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">kdb</span><span class="o">.</span><span class="n">metrics</span><span class="p">(</span><span class="s2">"kdb_results/DR.SC/D3_151509_5k_cpu"</span><span class="p">)</span>                   <span class="c1"># later: adds SCS, reads the others back</span>
 </code></pre></div>
 <table>
@@ -1550,7 +1550,7 @@ script and takes much longer than the other eleven, which are computed together:
 </tbody>
 </table>
 <p>The first eight compare the labels with the reference annotation. The last four use only the
-labels and the spot coordinates. <a href="../citation.html#the-metrics">Citation</a> lists the publications
+labels and the spot coordinates, but <code>kdb.metrics</code> still needs the annotation to compute them. <a href="../citation.html#the-metrics">Citation</a> lists the publications
 behind spARI and the last four.</p>
 <h3 id="plot-the-metrics">Plot the metrics<a class="headerlink" href="#plot-the-metrics" title="Permanent link">&para;</a></h3>
 <p><code>kdb.pl.plot_metrics</code> draws the metrics of every run in a summary table, laid out as Fig. 2f of
