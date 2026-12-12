@@ -109,8 +109,8 @@ def plot_k_estimates(summary, ax=None, k_reference=None, order=None):
         order = _ordered(order, summary)
     runs = runs[runs["method"].isin(order)]
     dots = runs.groupby(["method", "x"], as_index=False).agg(side=("side", "first"), runs=("x", "size"))
-    most = dots["runs"].max()
-    area = (60 if most == 1 else 170) / most            # of one run, in points squared: the largest dot fits its row
+    max_runs_per_dot = dots["runs"].max()
+    area = (60 if max_runs_per_dot == 1 else 170) / max_runs_per_dot   # of one run, in points squared: the largest dot fits its row
     colors = {-1: "#3A6BA5", 0: "#659B72", 1: "#C65A36"}                # of Fig. 2b, by the sign of the k error
     meanings = {-1: "fewer domains", 0: "as many domains", 1: "more domains"}
     ax = ax or plt.subplots(figsize=(5.2, 0.3 * len(order) + 1.2))[1]
@@ -126,8 +126,8 @@ def plot_k_estimates(summary, ax=None, k_reference=None, order=None):
         for side in sorted(set(dots["side"])):
             handles.append(Line2D([], [], ls="", marker="o", ms=7, mfc=colors[side], mec="black", mew=0.6))
             names.append(meanings[side])
-    if most > 1:
-        for n in (1, int(most)):
+    if max_runs_per_dot > 1:
+        for n in (1, int(max_runs_per_dot)):
             handles.append(ax.scatter([], [], s=area * n, color="0.8", edgecolors="black", linewidths=0.6))
             names.append("1 run" if n == 1 else f"{n} runs")
     if handles:

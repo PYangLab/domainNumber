@@ -12,12 +12,6 @@ No. All ten methods run on a CPU. CellCharter, DeepST and SpatialDE2 can also us
 Yes. Every method still returns its domains and its estimated k. Only the scores need an
 annotation. [Your own data](how-to/own_data.md) walks through it.
 
-## The methods give different k. Which one is right?
-
-No single run tells you.
-[The methods will disagree](how-to/own_data.md#the-methods-will-disagree) says how to read
-their estimates.
-
 ## Does it work for mouse, or for another tissue?
 
 Yes. No method takes the species or the tissue as a setting. Each reads only the count matrix

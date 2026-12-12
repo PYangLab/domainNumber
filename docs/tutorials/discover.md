@@ -8,7 +8,7 @@ to list them, what each one needs, and how each one picks k.
     import kdomainbench as kdb
     kdb.list_methods()                    # all ten
     kdb.list_methods(gpu_only=True)       # the three that can use a GPU
-    m = kdb.get_method("DR.SC")           # one method's settings
+    method = kdb.get_method("DR.SC")      # one method's settings
     ```
 
 ## List the methods
@@ -51,19 +51,19 @@ kdb.list_methods(gpu_only=True)
 Two methods do not take `kmax`:
 
 ```python
-[m for m in kdb.list_methods() if not kdb.get_method(m).uses_kmax]
+[name for name in kdb.list_methods() if not kdb.get_method(name).uses_kmax]
 # ['DeepST', 'SpaGCN']
 ```
 
 ## Inspect a single method
 
 ```python
-m = kdb.get_method("cellcharter")      # case, dots, dashes and underscores do not count
-m.name, m.language, m.env, m.gpu, m.uses_kmax
+method = kdb.get_method("cellcharter")   # case, dots, dashes and underscores do not count
+method.name, method.language, method.env, method.gpu, method.uses_kmax
 # ('CellCharter', 'Python', 'py', True, True)
-m.reference
+method.reference
 # 'https://cellcharter.readthedocs.io/'
-m.script
+method.script
 # 'run_cellcharter.py'
 ```
 

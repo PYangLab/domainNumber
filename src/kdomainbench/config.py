@@ -62,7 +62,7 @@ def _env_dirs():
     """Folders that may hold the conda envs, in the order they are searched."""
     folders = []
     if os.environ.get("KDB_ENVS_DIR"):
-        folders.append(Path(from_here(os.environ["KDB_ENVS_DIR"])))
+        folders.append(Path(absolute_from_cwd(os.environ["KDB_ENVS_DIR"])))
     folders.append(Path(sys.prefix).parent)     # where this Python's own env is
     for variable in ("CONDA_EXE", "MAMBA_EXE"):
         if os.environ.get(variable):
@@ -83,11 +83,11 @@ def configured(key):
             found = shutil.which(path)
             if not found:
                 raise FileNotFoundError(f"{source} points to {path}, which is not an interpreter")
-            return from_here(found)
+            return absolute_from_cwd(found)
     return None
 
 
-def from_here(path):
+def absolute_from_cwd(path):
     """A relative path counted from the current folder, since a method starts in its run folder."""
     return path if os.path.isabs(path) else os.path.join(os.getcwd(), path)
 
@@ -123,7 +123,7 @@ def r_lib(metrics=False):
     if metrics and configured("metrics"):
         return None
     library = os.environ.get("KDB_R_LIB") or _overrides.get("r_lib")
-    return from_here(library) if library else None
+    return absolute_from_cwd(library) if library else None
 
 
 def child_env(language, metrics=False):

@@ -28,6 +28,17 @@ When the environments exist already in a folder of their own, a new shell or a j
 `KDB_ENVS_DIR`. The same holds for `KDB_R_LIB` when `kdomainbench check` misses R packages that
 are installed. Put both `export` lines into `~/.bashrc` or the job script.
 
+## A module is not found
+
+```text
+ModuleNotFoundError: No module named 'kdomainbench'
+ModuleNotFoundError: No module named 'scanpy'
+```
+
+The Python you are in lacks the package. `kdomainbench` is in the Python of
+[Installation, step 1](../installation.md#step-1-install-the-package), scanpy in `kdb_py`.
+Switch with `conda activate`, or `pip install scanpy` into the Python that has `kdomainbench`.
+
 ## A variable points to the wrong file
 
 ```text

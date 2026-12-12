@@ -3,7 +3,8 @@
 A run gives one domain label per spot. `kdb.evaluate` compares them with the reference
 annotation: how far the estimated k is from the reference k, and how well the domains agree
 with the annotated ones. The examples score the runs of [Run a method](run.md), and the input
-file needs a reference annotation in `obs["clusters"]`.
+file needs a reference annotation in `obs["clusters"]`. [Key terms](../quickstart.md#key-terms)
+explains the words used here.
 
 !!! tip "Summary"
     ```python
@@ -36,8 +37,7 @@ kdb.evaluate(clusters, reference)
 kdb.evaluate(clusters, h5ad, reference_key="layer_guess")        # another column of the file
 ```
 
-Another run in its place compares two methods
-([Your own data](../how-to/own_data.md#the-methods-will-disagree)). Labels from another tool are
+Another run in its place compares two methods. Labels from another tool are
 scored the same way, as a pandas Series indexed by spot barcode
 ([FAQ](../faq.md#can-i-score-labels-from-another-tool)).
 
@@ -152,8 +152,8 @@ computes them for every finished run that lacks them.
 script and takes much longer than the other eleven, which are computed together:
 
 ```python
-fast = ["ARI", "spARI", "NMI", "FM", "AMI", "Purity", "HOM", "COM", "PAS", "CHAOS", "LISI"]
-kdb.metrics("kdb_results/DR.SC/D3_151509_5k_cpu", metrics=fast)     # every metric but SCS
+without_scs = ["ARI", "spARI", "NMI", "FM", "AMI", "Purity", "HOM", "COM", "PAS", "CHAOS", "LISI"]
+kdb.metrics("kdb_results/DR.SC/D3_151509_5k_cpu", metrics=without_scs)
 kdb.metrics("kdb_results/DR.SC/D3_151509_5k_cpu")                   # later: adds SCS, reads the others back
 ```
 
@@ -173,7 +173,7 @@ kdb.metrics("kdb_results/DR.SC/D3_151509_5k_cpu")                   # later: add
 | `SCS` | spatial coherence score: how far the label pairs of neighboring spots are from 1,000 random shuffles, as an absolute Z-score | higher | PASTE's code |
 
 The first eight compare the labels with the reference annotation. The last four use only the
-labels and the spot coordinates. [Citation](../citation.md#the-metrics) lists the publications
+labels and the spot coordinates, but `kdb.metrics` still needs the annotation to compute them. [Citation](../citation.md#the-metrics) lists the publications
 behind spARI and the last four.
 
 ### Plot the metrics
